@@ -30,6 +30,7 @@ import VolunteerApplication from "./components/Volunteer/VolunteerApplication.js
 import VolunteerApplicationList from "./admin/volunteers/VolunteerApplicationList.jsx";
 import VolunteerApplicationReview from "./admin/volunteers/VolunteerApplicationReview.jsx";
 
+import PublicBlog from "./components/Blog/PublicBlog.jsx";
 import PublicAnnouncements from "./PublicAnnouncements/public_announcements.jsx";
 import AboutUs from "./AboutUsPage/AboutUs.jsx";
 import PublicHeader from "./components/Header/PublicHeader.jsx";
@@ -100,6 +101,7 @@ const pages = {
     "/admin/classes/new": ClassCreate,
     "/admin/volunteers": VolunteerApplicationList,
     "/PublicAnnouncements": PublicAnnouncements,
+    "/blog": PublicBlog,
     "/sign-up": Signup,
     "/verify-email": EmailVerification,
     "/volunteer": VolunteerDashboard,
@@ -148,7 +150,8 @@ const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
 const usesPublicHeader = [
     "/about",
-    "/PublicAnnouncements"
+    "/PublicAnnouncements",
+    "/blog"
 ].includes(path);
 
 createRoot(document.getElementById("root")).render(

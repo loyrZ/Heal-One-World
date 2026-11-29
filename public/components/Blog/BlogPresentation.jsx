@@ -1,0 +1,41 @@
+import { useState } from "react";
+
+const PUBLIC_IMAGE_PATH = /^\/images\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(?:avif|gif|jpe?g|png|webp)$/i;
+const PUBLICATION_DATE = new Intl.DateTimeFormat("en-US", {
+    dateStyle: "long",
+    timeZone: "America/Los_Angeles"
+});
+
+export function PublishedDate({ value }) {
+    if (!value) return null;
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+
+    return <time dateTime={date.toISOString()}>{PUBLICATION_DATE.format(date)}</time>;
+}
+
+export function BlogCover({ src, lazy = false }) {
+    const [failedSrc, setFailedSrc] = useState(null);
+    if (typeof src !== "string" || !PUBLIC_IMAGE_PATH.test(src) || src === failedSrc) return null;
+
+    return (
+        <img
+            className="public-blog__cover"
+            src={src}
+            alt=""
+            loading={lazy ? "lazy" : undefined}
+            decoding="async"
+            onError={() => setFailedSrc(src)}
+        />
+    );
+}
+
+export function BlogLoadError({ message, onRetry }) {
+    return (
+        <div className="public-blog__message">
+            <p role="alert">{message}</p>
+            <button type="button" className="button button--outline" onClick={onRetry}>Try again</button>
+        </div>
+    );
+}
