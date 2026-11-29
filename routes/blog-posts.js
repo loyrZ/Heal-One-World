@@ -89,7 +89,17 @@ function finishChange(res, result) {
     return res.status(204).end();
 }
 
-router.use("/mine", noStore, requireApplicationUser);
+function requireBlogContributor(req, res, next) {
+    const { approvedVolunteer, administrator } = req.applicationPermissions;
+    if (approvedVolunteer !== true && administrator !== true) {
+        return res.status(403).json({
+            error: "Blog contributions are open to approved volunteers and administrators."
+        });
+    }
+    return next();
+}
+
+router.use("/mine", noStore, requireApplicationUser, requireBlogContributor);
 router.use("/admin", noStore, requireRole("administrator"));
 
 router.get("/mine", async (req, res) => {
@@ -117,7 +127,11 @@ router.post("/mine/:id/submit", async (req, res) => {
     const id = parsePostId(req.params.id);
     if (!id) return postMissing(res);
 
-    return finishChange(res, await posts.submitOwnPost(id, req.applicationUser.id));
+    const isAdministrator = req.applicationPermissions.administrator === true;
+    const result = await posts.submitOwnPost(id, req.applicationUser.id, isAdministrator);
+    if (result !== "saved") return finishChange(res, result);
+
+    return res.json({ status: isAdministrator ? "approved" : "pending" });
 });
 
 router.get("/admin", async (_req, res) => {

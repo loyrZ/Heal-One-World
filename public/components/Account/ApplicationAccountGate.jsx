@@ -1,9 +1,14 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useAuth } from "@clerk/react";
 
 
 const ACCOUNT_CACHE_KEY = "healoneworld.account";
 const CACHE_TIME = 60 * 1000;
+const AccountPermissionsContext = createContext(null);
+
+export function useApplicationPermissions() {
+    return useContext(AccountPermissionsContext);
+}
 
 function getCachedAccount(userId) {
     let cached;
@@ -40,11 +45,11 @@ export function clearAccountCache() {
 
 export default function ApplicationAccountGate({ children }) {
     const { isLoaded, isSignedIn, userId, getToken } = useAuth();
-    const [linkedUserId, setLinkedUserId] = useState(null);
+    const [linkedAccount, setLinkedAccount] = useState(null);
     const [error, setError] = useState("");
 
     useEffect(() => {
-        setLinkedUserId(null);
+        setLinkedAccount(null);
         setError("");
 
         if (!isLoaded || !isSignedIn) return;
@@ -58,7 +63,7 @@ export default function ApplicationAccountGate({ children }) {
                 const cached = getCachedAccount(userId);
 
                 if (cached) {
-                    setLinkedUserId(userId);
+                    setLinkedAccount({ userId, permissions: cached.permissions });
                     return;
                 }
                 
@@ -97,7 +102,7 @@ export default function ApplicationAccountGate({ children }) {
                 cacheAccount(userId, data);
 
                 if (!controller.signal.aborted) {
-                    setLinkedUserId(userId);
+                    setLinkedAccount({ userId, permissions: data.permissions });
                 }
             } catch (error) {
                 if (!controller.signal.aborted) {
@@ -140,9 +145,13 @@ export default function ApplicationAccountGate({ children }) {
         );
     }
 
-    if (linkedUserId !== userId) {
+    if (!linkedAccount || linkedAccount.userId !== userId) {
         return <p role="status">Loading your application account...</p>;
     }
 
-    return children;
+    return (
+        <AccountPermissionsContext.Provider value={linkedAccount.permissions}>
+            {children}
+        </AccountPermissionsContext.Provider>
+    );
 }

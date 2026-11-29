@@ -36,6 +36,12 @@ import "./css/theme.css";
 import "./css/layout.css";
 import "./css/components.css";
 
+function ContributorPostsPage() {
+    return <AccountDashboard showBlogPosts />;
+}
+
+const accountPaths = ["/account", "/account/settings", "/account/blog"];
+
 const pages = {
     "/login": Login,
     "/sign-in": Login,
@@ -43,6 +49,7 @@ const pages = {
     "/sso-callback": ClerkCallback,
     "/account": AccountDashboard,
     "/account/settings": AccountSettings,
+    "/account/blog": ContributorPostsPage,
     "/admin/viewusers": ViewUsers,
     "/admin/dashboard": Dashboard,
     "/admin/announcements": Announcements,
@@ -106,7 +113,7 @@ createRoot(document.getElementById("root")).render(
             <ClerkProvider publishableKey={publishableKey}>
                 {usesPublicHeader && <PublicHeader />}
 
-                {path === "/account" || path === "/account/settings" ? (
+                {accountPaths.includes(path) ? (
                     <ApplicationAccountGate>
                         <Page />
                     </ApplicationAccountGate>

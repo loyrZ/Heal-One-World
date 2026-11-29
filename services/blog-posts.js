@@ -10,6 +10,12 @@ const EDITOR_FIELDS = `
     published_at AS publishedAt
 `;
 
+const PUBLISH_FIELDS = `
+    status = 'approved', review_feedback = NULL, reviewer_id = ?,
+    reviewed_at = CURRENT_TIMESTAMP, published_at = CURRENT_TIMESTAMP,
+    published_title = title, published_summary = summary, published_content = content
+`;
+
 async function listOwnPosts(authorId) {
     const [rows] = await db.execute(
         `SELECT ${EDITOR_FIELDS}
@@ -46,12 +52,14 @@ async function saveOwnPost(id, authorId, { title, summary, content }) {
     return result.affectedRows ? "saved" : unchangedReason(id, authorId);
 }
 
-async function submitOwnPost(id, authorId) {
+async function submitOwnPost(id, authorId, isAdministrator) {
+    const fields = isAdministrator ? PUBLISH_FIELDS : "status = 'pending'";
+    const params = isAdministrator ? [authorId, id, authorId] : [id, authorId];
     const [result] = await db.execute(
         `UPDATE blog_posts
-         SET status = 'pending', submitted_at = CURRENT_TIMESTAMP
+         SET ${fields}, submitted_at = CURRENT_TIMESTAMP
          WHERE id = ? AND author_id = ? AND status = 'draft'`,
-        [id, authorId]
+        params
     );
     return result.affectedRows ? "saved" : unchangedReason(id, authorId);
 }
@@ -68,9 +76,7 @@ async function reviewPost(id, reviewerId, { revision, decision, feedback }) {
     // Copy the reviewed revision in the same write that changes its status.
     const query = decision === "approve"
         ? `UPDATE blog_posts
-           SET status = 'approved', review_feedback = NULL, reviewer_id = ?,
-               reviewed_at = CURRENT_TIMESTAMP, published_at = CURRENT_TIMESTAMP,
-               published_title = title, published_summary = summary, published_content = content
+           SET ${PUBLISH_FIELDS}
            WHERE id = ? AND status = 'pending' AND revision = ?`
         : `UPDATE blog_posts
            SET status = 'rejected', review_feedback = ?, reviewer_id = ?, reviewed_at = CURRENT_TIMESTAMP

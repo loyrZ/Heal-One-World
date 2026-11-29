@@ -15,6 +15,11 @@ function testIdentity(adminOnly) {
         if (!account) return res.status(401).json({ error: "Sign in." });
         if (adminOnly && account !== "admin") return res.status(403).json({ error: "Denied." });
         req.applicationUser = { id: account === "admin" ? 57 : 23 };
+        req.applicationPermissions = {
+            approvedVolunteer: account === "contributor",
+            administrator: account === "admin",
+            instructor: account === "instructor"
+        };
         next();
     };
 }
@@ -54,10 +59,16 @@ function request(method, pathname, { account, body } = {}) {
 
 const VALID_POST = { title: "Yoga update", summary: "A quick recap", content: "Hello <script>alert(1)</script>" };
 
-test("requires an account to contribute and an admin to manage posts", async () => {
+test("requires an approved volunteer or admin to contribute and an admin to manage posts", async () => {
     const calls = execute.mock.callCount();
     assert.equal((await request("GET", "/mine")).status, 401);
     assert.equal((await request("POST", "/mine", { body: VALID_POST })).status, 401);
+    for (const account of ["regular", "instructor"]) {
+        assert.equal((await request("GET", "/mine", { account })).status, 403);
+        assert.equal((await request("POST", "/mine", { account, body: VALID_POST })).status, 403);
+        assert.equal((await request("PUT", "/mine/41", { account, body: VALID_POST })).status, 403);
+        assert.equal((await request("POST", "/mine/41/submit", { account })).status, 403);
+    }
     for (const [method, path] of [
         ["GET", "/admin"],
         ["POST", "/admin/1/review"],
@@ -114,7 +125,27 @@ test("requires an owned draft to submit for review", async () => {
         assert.deepEqual(params, [41, 23]);
         return [{ affectedRows: 1 }];
     });
-    assert.equal((await request("POST", "/mine/41/submit", { account: "contributor" })).status, 204);
+    const response = await request("POST", "/mine/41/submit", { account: "contributor" });
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body, { status: "pending" });
+});
+
+test("lets an administrator publish their own saved draft without a separate review", async () => {
+    execute.mock.mockImplementation(async (sql, params) => {
+        if (sql.startsWith("SELECT")) {
+            assert.deepEqual(params, [41, 57]);
+            return [[]];
+        }
+        assert.match(sql, /status = 'approved'/);
+        assert.match(sql, /reviewer_id = \?/);
+        assert.match(sql, /published_title = title, published_summary = summary, published_content = content/);
+        assert.match(sql, /WHERE id = \? AND author_id = \? AND status = 'draft'/);
+        assert.deepEqual(params, [57, 41, 57]);
+        return [{ affectedRows: 1 }];
+    });
+    const response = await request("POST", "/mine/41/submit", { account: "admin" });
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body, { status: "approved" });
 });
 
 test("publishes the reviewed revision and rejects stale reviews", async () => {
