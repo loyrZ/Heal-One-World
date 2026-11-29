@@ -59,25 +59,26 @@ function request(method, pathname, { account, body } = {}) {
 
 const VALID_POST = { title: "Yoga update", summary: "A quick recap", content: "Hello <script>alert(1)</script>" };
 
-test("requires an approved volunteer or admin to contribute and an admin to manage posts", async () => {
+test("requires an blog contributor permissions and an admin to manage posts", async () => {
     const calls = execute.mock.callCount();
     assert.equal((await request("GET", "/mine")).status, 401);
     assert.equal((await request("POST", "/mine", { body: VALID_POST })).status, 401);
-    for (const account of ["regular", "instructor"]) {
-        assert.equal((await request("GET", "/mine", { account })).status, 403);
-        assert.equal((await request("POST", "/mine", { account, body: VALID_POST })).status, 403);
-        assert.equal((await request("PUT", "/mine/41", { account, body: VALID_POST })).status, 403);
-        assert.equal((await request("POST", "/mine/41/submit", { account })).status, 403);
-    }
+    const regular = { account: "regular", body: VALID_POST };
+    assert.equal((await request("GET", "/mine", regular)).status, 403);
+    assert.equal((await request("POST", "/mine", regular)).status, 403);
+    assert.equal((await request("PUT", "/mine/41", regular)).status, 403);
+    assert.equal((await request("POST", "/mine/41/submit", regular)).status, 403);
     for (const [method, path] of [
         ["GET", "/admin"],
         ["POST", "/admin/1/review"],
         ["POST", "/admin/1/unpublish"],
         ["DELETE", "/admin/1"]
     ]) {
-        const response = await request(method, path, { account: "contributor" });
-        assert.equal(response.status, 403);
-        assert.equal(response.cache, "no-store");
+        for (const account of ["contributor", "instructor"]) {
+            const response = await request(method, path, { account });
+            assert.equal(response.status, 403);
+            assert.equal(response.cache, "no-store");
+        }
     }
     assert.equal(execute.mock.callCount(), calls);
 });
@@ -126,6 +127,25 @@ test("requires an owned draft to submit for review", async () => {
         return [{ affectedRows: 1 }];
     });
     const response = await request("POST", "/mine/41/submit", { account: "contributor" });
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body, { status: "pending" });
+});
+
+test("lets instructors create drafts and send them for review", async () => {
+    execute.mock.mockImplementation(async (sql, params) => {
+        if (sql.startsWith("INSERT")) {
+            assert.deepEqual(params, [23, VALID_POST.title, VALID_POST.summary, VALID_POST.content]);
+            return [{ insertId: 41 }];
+        }
+        assert.match(sql, /status = 'pending'/);
+        assert.doesNotMatch(sql, /published_/);
+        assert.deepEqual(params, [41, 23]);
+        return [{ affectedRows: 1 }];
+    });
+
+    const account = "instructor";
+    assert.equal((await request("POST", "/mine", { account, body: VALID_POST })).status, 201);
+    const response = await request("POST", "/mine/41/submit", { account });
     assert.equal(response.status, 200);
     assert.deepEqual(response.body, { status: "pending" });
 });
@@ -195,4 +215,60 @@ test("unpublishes the approved copy and lets an administrator delete the post", 
     const admin = { account: "admin" };
     assert.equal((await request("POST", "/admin/41/unpublish", admin)).status, 204);
     assert.equal((await request("DELETE", "/admin/41", admin)).status, 204);
+});
+
+test("lists submitted posts for admins and uses the published copy while an edit is private", async () => {
+    const earlier = { id: 41, title: "Published title", status: "draft" };
+    execute.mock.mockImplementation(async sql => {
+        assert.match(sql, /CASE WHEN post.status = 'draft' THEN post.published_title ELSE post.title END AS title/);
+        assert.match(sql, /CASE WHEN post.status = 'draft' THEN post.published_content ELSE post.content END AS content/);
+        assert.match(sql, /WHERE post.status <> 'draft' OR post.published_at IS NOT NULL/);
+        assert.match(sql, /ORDER BY \(post.status = 'pending'\) DESC/);
+        assert.match(sql, /reviewer.name AS reviewerName/);
+        assert.doesNotMatch(sql, /\.email/);
+        return [[earlier]];
+    });
+
+    const response = await request("GET", "/admin", { account: "admin" });
+    assert.deepEqual(response.body, [earlier]);
+});
+
+test("public endpoints serve only the approved copy and return 404 when it is removed", async () => {
+    const published = { id: 41, title: "Approved title", summary: "Published summary", publishedAt: "2026-11-28" };
+    const article = { ...published, content: "The approved article." };
+    let isPublished = true;
+
+    execute.mock.mockImplementation(async (sql, params) => {
+        if (sql.startsWith("UPDATE")) {
+            assert.match(sql, /SET published_at = NULL/);
+            isPublished = false;
+            return [{ affectedRows: 1 }];
+        }
+
+        assert.match(sql, /published_at IS NOT NULL/);
+        assert.match(sql, /published_title AS title, published_summary AS summary/);
+        assert.doesNotMatch(sql, /author_id|review_feedback|reviewer_id|SELECT id, title/);
+        if (params) {
+            assert.deepEqual(params, [41]);
+            assert.match(sql, /published_content AS content/);
+        } else {
+            assert.doesNotMatch(sql, /content/);
+        }
+        return [isPublished ? [params ? article : published] : []];
+    });
+
+    const list = await request("GET", "/public");
+    assert.equal(list.status, 200);
+    assert.equal(list.cache, "no-store");
+    assert.deepEqual(list.body, [published]);
+    assert.deepEqual((await request("GET", "/public/41")).body, article);
+
+    const removal = await request("POST", "/admin/41/unpublish", { account: "admin" });
+    assert.equal(removal.status, 204);
+    assert.deepEqual((await request("GET", "/public")).body, []);
+    assert.equal((await request("GET", "/public/41")).status, 404);
+    assert.equal((await request("GET", "/public/abc")).status, 404);
+    const unknown = await request("GET", "/public/41/unknown");
+    assert.equal(unknown.status, 404);
+    assert.deepEqual(unknown.body, { error: "Blog API route not found." });
 });

@@ -50,7 +50,7 @@ package.json        libraries and npm commands
 - npm run builddb - makes any tables that don't exist yet
 - npm run dropdb - deletes every table, don't run this, we all share one database
 
-See [Blog storage and API](docs/blog-posts.md) for the blog migration and rollout steps.
+See [Blog storage and API](docs/blog-posts.md) for the migration, contributor editor at `/volunteer/blog`, and admin review at `/admin/blog`.
 
 ### 4. Adding a table
 

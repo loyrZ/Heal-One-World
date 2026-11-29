@@ -66,10 +66,41 @@ async function submitOwnPost(id, authorId, isAdministrator) {
 
 async function listAdminPosts() {
     const [rows] = await db.execute(
-        `SELECT ${EDITOR_FIELDS}, author_id AS authorId, reviewer_id AS reviewerId
-         FROM blog_posts ORDER BY (status = 'pending') DESC, updated_at DESC, id DESC`
+        `SELECT post.id, post.revision, post.status,
+                CASE WHEN post.status = 'draft' THEN post.published_title ELSE post.title END AS title,
+                CASE WHEN post.status = 'draft' THEN post.published_summary ELSE post.summary END AS summary,
+                CASE WHEN post.status = 'draft' THEN post.published_content ELSE post.content END AS content,
+                post.submitted_at AS submittedAt, post.reviewed_at AS reviewedAt,
+                post.published_at AS publishedAt, post.review_feedback AS reviewFeedback,
+                author.name AS authorName, reviewer.name AS reviewerName
+         FROM blog_posts AS post
+         JOIN users AS author ON author.id_pk = post.author_id
+         LEFT JOIN users AS reviewer ON reviewer.id_pk = post.reviewer_id
+         WHERE post.status <> 'draft' OR post.published_at IS NOT NULL
+         ORDER BY (post.status = 'pending') DESC, post.submitted_at DESC, post.id DESC`
     );
     return rows;
+}
+
+async function listPublishedPosts() {
+    const [rows] = await db.execute(
+        `SELECT id, published_title AS title, published_summary AS summary, published_at AS publishedAt
+         FROM blog_posts
+         WHERE published_at IS NOT NULL
+         ORDER BY published_at DESC, id DESC`
+    );
+    return rows;
+}
+
+async function getPublishedPost(id) {
+    const [rows] = await db.execute(
+        `SELECT id, published_title AS title, published_summary AS summary,
+                published_content AS content, published_at AS publishedAt
+         FROM blog_posts
+         WHERE id = ? AND published_at IS NOT NULL`,
+        [id]
+    );
+    return rows[0] ?? null;
 }
 
 async function reviewPost(id, reviewerId, { revision, decision, feedback }) {
@@ -112,6 +143,8 @@ module.exports = {
     saveOwnPost,
     submitOwnPost,
     listAdminPosts,
+    listPublishedPosts,
+    getPublishedPost,
     reviewPost,
     unpublishPost,
     deletePost

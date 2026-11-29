@@ -90,10 +90,10 @@ function finishChange(res, result) {
 }
 
 function requireBlogContributor(req, res, next) {
-    const { approvedVolunteer, administrator } = req.applicationPermissions;
-    if (approvedVolunteer !== true && administrator !== true) {
+    const { approvedVolunteer, instructor, administrator } = req.applicationPermissions;
+    if (approvedVolunteer !== true && instructor !== true && administrator !== true) {
         return res.status(403).json({
-            error: "Blog contributions are open to approved volunteers and administrators."
+            error: "Blog contributions are open to approved volunteers, instructors, and administrators."
         });
     }
     return next();
@@ -101,6 +101,18 @@ function requireBlogContributor(req, res, next) {
 
 router.use("/mine", noStore, requireApplicationUser, requireBlogContributor);
 router.use("/admin", noStore, requireRole("administrator"));
+
+router.get("/public", noStore, async (_req, res) => {
+    res.json(await posts.listPublishedPosts());
+});
+
+router.get("/public/:id", noStore, async (req, res) => {
+    const id = parsePostId(req.params.id);
+    if (!id) return postMissing(res);
+
+    const post = await posts.getPublishedPost(id);
+    return post ? res.json(post) : postMissing(res);
+});
 
 router.get("/mine", async (req, res) => {
     res.json(await posts.listOwnPosts(req.applicationUser.id));
@@ -160,6 +172,16 @@ router.delete("/admin/:id", async (req, res) => {
     if (!id) return postMissing(res);
 
     return finishChange(res, await posts.deletePost(id));
+});
+
+router.use(noStore, (_req, res) => {
+    res.status(404).json({ error: "Blog API route not found." });
+});
+
+router.use((error, _req, res, next) => {
+    if (res.headersSent) return next(error);
+    console.error("Blog API request failed:", error.code || error.name);
+    return res.status(500).json({ error: "The blog service is unavailable." });
 });
 
 module.exports = router;

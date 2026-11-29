@@ -23,12 +23,12 @@ function postFields(post) {
     };
 }
 
-export default function ContributorPosts({ canPublish = false }) {
+export default function ContributorPosts({ canPublish = false, startEditing = false }) {
     const { getToken } = useAuth();
     const [posts, setPosts] = useState(null);
     const [loadError, setLoadError] = useState("");
     const [loadAttempt, setLoadAttempt] = useState(0);
-    const [editor, setEditor] = useState(null);
+    const [editor, setEditor] = useState(() => startEditing ? postFields() : null);
     const [values, setValues] = useState(postFields());
     const [busy, setBusy] = useState("");
     const [error, setError] = useState("");
@@ -37,7 +37,7 @@ export default function ContributorPosts({ canPublish = false }) {
     const newPostButton = useRef(null);
     const returnFocus = useRef(null);
 
-    const editing = editor !== null;
+    const editing = editor !== null && posts !== null;
     const submitLabel = canPublish ? "Publish post" : "Submit for review";
     const dirty = editing && FIELDS.some(({ name }) => values[name] !== editor[name]);
 
@@ -75,6 +75,7 @@ export default function ContributorPosts({ canPublish = false }) {
 
     function closeEditor() {
         if (dirty && !window.confirm("Discard your unsaved changes?")) return;
+        returnFocus.current ??= newPostButton.current;
         setEditor(null);
         setError("");
     }

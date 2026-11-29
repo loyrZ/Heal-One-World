@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { ClerkProvider } from "@clerk/react";
 
@@ -8,7 +8,9 @@ import Signup from "./components/Login/Signup.jsx";
 
 import AccountDashboard from "./components/Account/AccountDashboard.jsx";
 import AccountSettings from "./components/Account/AccountSettings.jsx";
-import ApplicationAccountGate from "./components/Account/ApplicationAccountGate.jsx";
+import ApplicationAccountGate, {
+    useApplicationPermissions
+} from "./components/Account/ApplicationAccountGate.jsx";
 import EmailVerification from "./components/Account/EmailVerification.jsx";
 
 import VolunteerDashboard from "./components/Volunteer/VolunteerDashboard.jsx";
@@ -18,6 +20,7 @@ import UserClasses from "./components/Classes/UserClasses.jsx";
 
 import ViewUsers from "./admin/viewusers/ViewUsers.jsx";
 import Dashboard from "./admin/dashboard/Dashboard.jsx";
+import AdminBlogPosts from "./admin/blog/AdminBlogPosts.jsx";
 import Announcements from "./admin/announcements/admin-announcements.jsx";
 import ClassList from "./admin/classes/ClassList.jsx";
 import ClassEdit from "./admin/classes/ClassEdit.jsx";
@@ -36,22 +39,62 @@ import "./css/theme.css";
 import "./css/layout.css";
 import "./css/components.css";
 
-function ContributorPostsPage() {
-    return <AccountDashboard showBlogPosts />;
+function dashboardDestination(permissions) {
+    if (permissions?.administrator === true) return "/admin/dashboard";
+    if (permissions?.approvedVolunteer === true || permissions?.instructor === true) return "/volunteer";
+    return "/account";
 }
 
-const accountPaths = ["/account", "/account/settings", "/account/blog"];
+function DashboardLanding() {
+    const permissions = useApplicationPermissions();
+    const destination = dashboardDestination(permissions);
+
+    useEffect(() => {
+        if (path !== destination) window.location.replace(destination);
+    }, [destination]);
+
+    if (path === destination) return <AccountDashboard />;
+
+    return <main className="container"><p role="status">Opening your dashboard…</p></main>;
+}
+
+function AdminDashboardPage() {
+    const permissions = useApplicationPermissions();
+    if (permissions?.administrator === true) return <Dashboard />;
+
+    return (
+        <main className="container">
+            <p>Administrator access is required.</p>
+            <a href="/dashboard">Back to your dashboard</a>
+        </main>
+    );
+}
+
+function VolunteerBlogPage() {
+    return <VolunteerDashboard showBlogPosts />;
+}
+
+const accountPaths = [
+    "/dashboard",
+    "/account",
+    "/account/settings",
+    "/admin/dashboard",
+    "/admin/blog",
+    "/volunteer",
+    "/volunteer/blog"
+];
 
 const pages = {
     "/login": Login,
     "/sign-in": Login,
     "/sign-in/sso-callback": ClerkCallback,
     "/sso-callback": ClerkCallback,
-    "/account": AccountDashboard,
+    "/dashboard": DashboardLanding,
+    "/account": DashboardLanding,
     "/account/settings": AccountSettings,
-    "/account/blog": ContributorPostsPage,
     "/admin/viewusers": ViewUsers,
-    "/admin/dashboard": Dashboard,
+    "/admin/dashboard": AdminDashboardPage,
+    "/admin/blog": AdminBlogPosts,
     "/admin/announcements": Announcements,
     "/admin/classes": ClassList,
     "/admin/classes/new": ClassCreate,
@@ -60,6 +103,7 @@ const pages = {
     "/sign-up": Signup,
     "/verify-email": EmailVerification,
     "/volunteer": VolunteerDashboard,
+    "/volunteer/blog": VolunteerBlogPage,
     "/volunteer/profile": VolunteerProfile,
     "/volunteer/apply": VolunteerApplication,
     "/classes/sign-in": ClassesSignIn,

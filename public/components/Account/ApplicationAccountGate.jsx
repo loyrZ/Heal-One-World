@@ -4,10 +4,14 @@ import { useAuth } from "@clerk/react";
 
 const ACCOUNT_CACHE_KEY = "healoneworld.account";
 const CACHE_TIME = 60 * 1000;
-const AccountPermissionsContext = createContext(null);
+const ApplicationAccountContext = createContext(null);
+
+export function useApplicationAccount() {
+    return useContext(ApplicationAccountContext);
+}
 
 export function useApplicationPermissions() {
-    return useContext(AccountPermissionsContext);
+    return useApplicationAccount()?.permissions;
 }
 
 function getCachedAccount(userId) {
@@ -23,6 +27,7 @@ function getCachedAccount(userId) {
     if (
         !cached ||
         cached.userId !== userId ||
+        cached.data?.user?.clerkUserId !== userId ||
         Date.now() - cached.time > CACHE_TIME
     ) {
         sessionStorage.removeItem(ACCOUNT_CACHE_KEY);
@@ -63,7 +68,7 @@ export default function ApplicationAccountGate({ children }) {
                 const cached = getCachedAccount(userId);
 
                 if (cached) {
-                    setLinkedAccount({ userId, permissions: cached.permissions });
+                    setLinkedAccount(cached);
                     return;
                 }
                 
@@ -102,7 +107,7 @@ export default function ApplicationAccountGate({ children }) {
                 cacheAccount(userId, data);
 
                 if (!controller.signal.aborted) {
-                    setLinkedAccount({ userId, permissions: data.permissions });
+                    setLinkedAccount(data);
                 }
             } catch (error) {
                 if (!controller.signal.aborted) {
@@ -145,13 +150,13 @@ export default function ApplicationAccountGate({ children }) {
         );
     }
 
-    if (!linkedAccount || linkedAccount.userId !== userId) {
+    if (!linkedAccount || linkedAccount.user.clerkUserId !== userId) {
         return <p role="status">Loading your application account...</p>;
     }
 
     return (
-        <AccountPermissionsContext.Provider value={linkedAccount.permissions}>
+        <ApplicationAccountContext.Provider value={linkedAccount}>
             {children}
-        </AccountPermissionsContext.Provider>
+        </ApplicationAccountContext.Provider>
     );
 }

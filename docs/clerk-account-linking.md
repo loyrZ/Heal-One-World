@@ -111,13 +111,13 @@ node --test tests/application-user.test.js tests/auth.test.js
 
 - /sign-up uses Clerk's signup component.
 - /sign-in uses Clerk's sign-in component.
-- Successful authentication currently leads to /account.
+- After sign-in, the app checks verified permissions and opens the matching dashboard.
 - The dashboard and settings pages call /api/account before loading.
 - /api/account uses verified Clerk identity, not browser-supplied user IDs.
 - The old UserSignUp page redirects to /sign-up.
 - routes/signup.js still contains legacy class-data queries. It is not
   used for account creation and is preserved for the class-data owner.
-- Role-specific dashboard destinations require coordination with their owners.
+- My dashboard sends administrators to /admin/dashboard, approved volunteers and instructors to /volunteer, and other users to /account. Administrator permissions take precedence for accounts with more than one role.
 
 ## Required environment variables
 

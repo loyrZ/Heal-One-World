@@ -1,8 +1,6 @@
 import { useEffect } from "react";
 import { useAuth, useUser } from "@clerk/react";
-import ContributorPosts from "../Blog/ContributorPosts.jsx";
 import AccountMenu from "../AccountMenu/AccountMenu.jsx";
-import { useApplicationPermissions } from "./ApplicationAccountGate.jsx";
 import "./AccountDashboard.css";
 
 function LoadingState() {
@@ -13,11 +11,9 @@ function LoadingState() {
     );
 }
 
-export default function AccountDashboard({ showBlogPosts = false }) {
+export default function AccountDashboard() {
     const { isLoaded, isSignedIn } = useAuth();
     const { user } = useUser();
-    const permissions = useApplicationPermissions();
-    const canContribute = permissions?.approvedVolunteer === true || permissions?.administrator === true;
 
     useEffect(() => {
         if (isLoaded && !isSignedIn) {
@@ -63,7 +59,7 @@ export default function AccountDashboard({ showBlogPosts = false }) {
                         <a
                             href="/account"
                             className="account-sidebar__link"
-                            aria-current={showBlogPosts ? undefined : "page"}
+                            aria-current="page"
                         >
                             Dashboard
                         </a>
@@ -81,16 +77,6 @@ export default function AccountDashboard({ showBlogPosts = false }) {
                         >
                             Volunteer application
                         </a>
-
-                        {canContribute && (
-                            <a
-                                href="/account/blog"
-                                className="account-sidebar__link"
-                                aria-current={showBlogPosts ? "page" : undefined}
-                            >
-                                My blog posts
-                            </a>
-                        )}
 
                         <div
                             className="account-sidebar__link account-sidebar__link--disabled"
@@ -111,19 +97,7 @@ export default function AccountDashboard({ showBlogPosts = false }) {
                 </aside>
 
                 <main className="account-content" id="main-content" tabIndex={-1}>
-                    {showBlogPosts ? (
-                        canContribute ? (
-                            <ContributorPosts canPublish={permissions.administrator === true} />
-                        ) : (
-                            <section className="account-empty-state">
-                                <h1>My blog posts</h1>
-                                <p>Blog contributions are open to approved volunteers and administrators.</p>
-                                <a href="/account">Back to dashboard</a>
-                            </section>
-                        )
-                    ) : (
-                        <DashboardOverview displayName={displayName} email={email} />
-                    )}
+                    <DashboardOverview displayName={displayName} email={email} />
                 </main>
             </div>
         </div>
