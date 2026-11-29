@@ -24,6 +24,7 @@ async function getConnection() {
 
         await connection.query(`DROP TABLE IF EXISTS classes`);
         // Add a DROP line here for every table you add in dbloader.js
+        await connection.query(`DROP TABLE IF EXISTS blog_posts`);
         await connection.query(`DROP TABLE IF EXISTS users`);
         await connection.query(`DROP TABLE IF EXISTS permission`);
         await connection.query(`DROP TABLE IF EXISTS announcements`);

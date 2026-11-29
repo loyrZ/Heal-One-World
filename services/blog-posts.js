@@ -1,0 +1,112 @@
+"use strict";
+
+const db = require("../conf/database");
+
+const EDITOR_FIELDS = `
+    id, title, summary, content, revision, status,
+    review_feedback AS reviewFeedback,
+    created_at AS createdAt, updated_at AS updatedAt,
+    submitted_at AS submittedAt, reviewed_at AS reviewedAt,
+    published_at AS publishedAt
+`;
+
+async function listOwnPosts(authorId) {
+    const [rows] = await db.execute(
+        `SELECT ${EDITOR_FIELDS}
+         FROM blog_posts WHERE author_id = ? ORDER BY updated_at DESC, id DESC`,
+        [authorId]
+    );
+    return rows;
+}
+
+async function createPost(authorId, { title, summary, content }) {
+    const [result] = await db.execute(
+        "INSERT INTO blog_posts (author_id, title, summary, content) VALUES (?, ?, ?, ?)",
+        [authorId, title, summary, content]
+    );
+    return { id: result.insertId, status: "draft" };
+}
+
+async function unchangedReason(id, authorId) {
+    const [rows] = authorId === undefined
+        ? await db.execute("SELECT id FROM blog_posts WHERE id = ?", [id])
+        : await db.execute("SELECT id FROM blog_posts WHERE id = ? AND author_id = ?", [id, authorId]);
+
+    return rows.length ? "conflict" : "missing";
+}
+
+async function saveOwnPost(id, authorId, { title, summary, content }) {
+    const [result] = await db.execute(
+        `UPDATE blog_posts
+         SET title = ?, summary = ?, content = ?, revision = revision + 1,
+             status = 'draft', submitted_at = NULL
+         WHERE id = ? AND author_id = ? AND status <> 'pending'`,
+        [title, summary, content, id, authorId]
+    );
+    return result.affectedRows ? "saved" : unchangedReason(id, authorId);
+}
+
+async function submitOwnPost(id, authorId) {
+    const [result] = await db.execute(
+        `UPDATE blog_posts
+         SET status = 'pending', submitted_at = CURRENT_TIMESTAMP
+         WHERE id = ? AND author_id = ? AND status = 'draft'`,
+        [id, authorId]
+    );
+    return result.affectedRows ? "saved" : unchangedReason(id, authorId);
+}
+
+async function listAdminPosts() {
+    const [rows] = await db.execute(
+        `SELECT ${EDITOR_FIELDS}, author_id AS authorId, reviewer_id AS reviewerId
+         FROM blog_posts ORDER BY (status = 'pending') DESC, updated_at DESC, id DESC`
+    );
+    return rows;
+}
+
+async function reviewPost(id, reviewerId, { revision, decision, feedback }) {
+    // Copy the reviewed revision in the same write that changes its status.
+    const query = decision === "approve"
+        ? `UPDATE blog_posts
+           SET status = 'approved', review_feedback = NULL, reviewer_id = ?,
+               reviewed_at = CURRENT_TIMESTAMP, published_at = CURRENT_TIMESTAMP,
+               published_title = title, published_summary = summary, published_content = content
+           WHERE id = ? AND status = 'pending' AND revision = ?`
+        : `UPDATE blog_posts
+           SET status = 'rejected', review_feedback = ?, reviewer_id = ?, reviewed_at = CURRENT_TIMESTAMP
+           WHERE id = ? AND status = 'pending' AND revision = ?`;
+
+    const params = decision === "approve"
+        ? [reviewerId, id, revision]
+        : [feedback, reviewerId, id, revision];
+
+    const [result] = await db.execute(query, params);
+    return result.affectedRows ? "saved" : unchangedReason(id);
+}
+
+async function unpublishPost(id) {
+    const [result] = await db.execute(
+        `UPDATE blog_posts
+         SET published_at = NULL, published_title = NULL,
+             published_summary = NULL, published_content = NULL
+         WHERE id = ? AND published_at IS NOT NULL`,
+        [id]
+    );
+    return result.affectedRows ? "saved" : unchangedReason(id);
+}
+
+async function deletePost(id) {
+    const [result] = await db.execute("DELETE FROM blog_posts WHERE id = ?", [id]);
+    return result.affectedRows ? "saved" : "missing";
+}
+
+module.exports = {
+    listOwnPosts,
+    createPost,
+    saveOwnPost,
+    submitOwnPost,
+    listAdminPosts,
+    reviewPost,
+    unpublishPost,
+    deletePost
+};

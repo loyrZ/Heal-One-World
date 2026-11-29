@@ -1,0 +1,151 @@
+"use strict";
+
+const express = require("express");
+const { requireApplicationUser, requireRole } = require("../middleware/auth");
+const posts = require("../services/blog-posts");
+
+const router = express.Router();
+const MAX_UNSIGNED_INT = 4294967295;
+const FIELD_LIMITS = { title: 160, summary: 400, content: 30000 };
+
+function isObject(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function validId(value) {
+    return Number.isInteger(value) && value > 0 && value <= MAX_UNSIGNED_INT;
+}
+
+function parsePostId(value) {
+    if (!/^[1-9]\d{0,9}$/.test(value)) return null;
+    const id = Number(value);
+    return validId(id) ? id : null;
+}
+
+function readPost(req, res) {
+    const body = req.body;
+    if (!isObject(body) || Object.keys(body).some(key => !Object.hasOwn(FIELD_LIMITS, key))) {
+        res.status(400).json({ error: "Send only a title, summary, and article content." });
+        return null;
+    }
+
+    const values = {};
+    const errors = {};
+
+    for (const [field, limit] of Object.entries(FIELD_LIMITS)) {
+        const value = typeof body[field] === "string" ? body[field].trim() : "";
+        if (!value || value.length > limit) {
+            errors[field] = `Enter between 1 and ${limit} characters.`;
+        } else {
+            values[field] = value;
+        }
+    }
+
+    if (Object.keys(errors).length) {
+        res.status(400).json({ error: "Please check the post fields.", errors });
+        return null;
+    }
+
+    return values;
+}
+
+function readDecision(req, res) {
+    const body = req.body;
+    if (!isObject(body) ||
+        Object.keys(body).some(key => !["revision", "decision", "feedback"].includes(key)) ||
+        !validId(body.revision) || !["approve", "reject"].includes(body.decision)) {
+        res.status(400).json({ error: "Send an approval or rejection and the revision you reviewed." });
+        return null;
+    }
+
+    const feedback = typeof body.feedback === "string" ? body.feedback.trim() : "";
+    if ((body.feedback !== undefined && typeof body.feedback !== "string") || feedback.length > 1000) {
+        res.status(400).json({ error: "Feedback must be text up to 1000 characters." });
+        return null;
+    }
+
+    if (body.decision === "reject" && !feedback) {
+        res.status(400).json({ error: "Enter feedback before rejecting this post." });
+        return null;
+    }
+
+    return { revision: body.revision, decision: body.decision, feedback };
+}
+
+function noStore(_req, res, next) {
+    res.set("Cache-Control", "no-store");
+    next();
+}
+
+function postMissing(res) {
+    return res.status(404).json({ error: "Blog post not found." });
+}
+
+function finishChange(res, result) {
+    if (result === "missing") return postMissing(res);
+    if (result === "conflict") {
+        return res.status(409).json({ error: "The post changed or is no longer in the required state. Refresh and try again." });
+    }
+    return res.status(204).end();
+}
+
+router.use("/mine", noStore, requireApplicationUser);
+router.use("/admin", noStore, requireRole("administrator"));
+
+router.get("/mine", async (req, res) => {
+    res.json(await posts.listOwnPosts(req.applicationUser.id));
+});
+
+router.post("/mine", async (req, res) => {
+    const values = readPost(req, res);
+    if (!values) return;
+
+    res.status(201).json(await posts.createPost(req.applicationUser.id, values));
+});
+
+router.put("/mine/:id", async (req, res) => {
+    const id = parsePostId(req.params.id);
+    if (!id) return postMissing(res);
+
+    const values = readPost(req, res);
+    if (!values) return;
+
+    return finishChange(res, await posts.saveOwnPost(id, req.applicationUser.id, values));
+});
+
+router.post("/mine/:id/submit", async (req, res) => {
+    const id = parsePostId(req.params.id);
+    if (!id) return postMissing(res);
+
+    return finishChange(res, await posts.submitOwnPost(id, req.applicationUser.id));
+});
+
+router.get("/admin", async (_req, res) => {
+    res.json(await posts.listAdminPosts());
+});
+
+router.post("/admin/:id/review", async (req, res) => {
+    const id = parsePostId(req.params.id);
+    if (!id) return postMissing(res);
+
+    const decision = readDecision(req, res);
+    if (!decision) return;
+
+    return finishChange(res, await posts.reviewPost(id, req.applicationUser.id, decision));
+});
+
+router.post("/admin/:id/unpublish", async (req, res) => {
+    const id = parsePostId(req.params.id);
+    if (!id) return postMissing(res);
+
+    return finishChange(res, await posts.unpublishPost(id));
+});
+
+router.delete("/admin/:id", async (req, res) => {
+    const id = parsePostId(req.params.id);
+    if (!id) return postMissing(res);
+
+    return finishChange(res, await posts.deletePost(id));
+});
+
+module.exports = router;
