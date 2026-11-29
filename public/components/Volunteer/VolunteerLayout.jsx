@@ -1,4 +1,5 @@
 import { useClerk, useUser } from "@clerk/react";
+import { clearAccountCache } from "../Account/ApplicationAccountGate.jsx";
 import "../../css/theme.css";
 import "../../css/layout.css";
 import "./VolunteerLayout.css";
@@ -9,16 +10,20 @@ const NAV = [
     { label: "Create a class", soon: true },
     { label: "Upcoming classes", soon: true },
     { label: "Previous classes", soon: true },
+    { label: "My blog posts", href: "/volunteer/blog" },
     { label: "Settings", href: "/volunteer/profile" },
 ];
 
 
-export default function VolunteerLayout({ children, tone, identity }) {
+export default function VolunteerLayout({ children, tone, identity, showSettings = true }) {
     const { signOut } = useClerk();
     const { user } = useUser();
     const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
 
+    const links = showSettings ? NAV : NAV.filter(item => item.href !== "/volunteer/profile");
+
     async function handleSignOut() {
+        clearAccountCache();
         await signOut();
         window.location.assign("/home.html");
     }
@@ -34,7 +39,7 @@ export default function VolunteerLayout({ children, tone, identity }) {
 
                 <nav aria-label="Volunteer">
                     <ul className="vol-sidebar__nav">
-                        {NAV.map((item) => (
+                        {links.map((item) => (
                             <li key={item.label}>
                                 {item.soon ? (
                                     <span className="vol-sidebar__soon" aria-disabled="true">

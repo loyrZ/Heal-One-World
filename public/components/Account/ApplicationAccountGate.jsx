@@ -1,9 +1,18 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useAuth } from "@clerk/react";
 
 
 const ACCOUNT_CACHE_KEY = "healoneworld.account";
 const CACHE_TIME = 60 * 1000;
+const ApplicationAccountContext = createContext(null);
+
+export function useApplicationAccount() {
+    return useContext(ApplicationAccountContext);
+}
+
+export function useApplicationPermissions() {
+    return useApplicationAccount()?.permissions;
+}
 
 function getCachedAccount(userId) {
     let cached;
@@ -18,6 +27,7 @@ function getCachedAccount(userId) {
     if (
         !cached ||
         cached.userId !== userId ||
+        cached.data?.user?.clerkUserId !== userId ||
         Date.now() - cached.time > CACHE_TIME
     ) {
         sessionStorage.removeItem(ACCOUNT_CACHE_KEY);
@@ -40,11 +50,11 @@ export function clearAccountCache() {
 
 export default function ApplicationAccountGate({ children }) {
     const { isLoaded, isSignedIn, userId, getToken } = useAuth();
-    const [linkedUserId, setLinkedUserId] = useState(null);
+    const [linkedAccount, setLinkedAccount] = useState(null);
     const [error, setError] = useState("");
 
     useEffect(() => {
-        setLinkedUserId(null);
+        setLinkedAccount(null);
         setError("");
 
         if (!isLoaded || !isSignedIn) return;
@@ -58,7 +68,7 @@ export default function ApplicationAccountGate({ children }) {
                 const cached = getCachedAccount(userId);
 
                 if (cached) {
-                    setLinkedUserId(userId);
+                    setLinkedAccount(cached);
                     return;
                 }
                 
@@ -97,7 +107,7 @@ export default function ApplicationAccountGate({ children }) {
                 cacheAccount(userId, data);
 
                 if (!controller.signal.aborted) {
-                    setLinkedUserId(userId);
+                    setLinkedAccount(data);
                 }
             } catch (error) {
                 if (!controller.signal.aborted) {
@@ -140,9 +150,13 @@ export default function ApplicationAccountGate({ children }) {
         );
     }
 
-    if (linkedUserId !== userId) {
+    if (!linkedAccount || linkedAccount.user.clerkUserId !== userId) {
         return <p role="status">Loading your application account...</p>;
     }
 
-    return children;
+    return (
+        <ApplicationAccountContext.Provider value={linkedAccount}>
+            {children}
+        </ApplicationAccountContext.Provider>
+    );
 }

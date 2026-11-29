@@ -1,0 +1,81 @@
+.contributor-posts .account-empty-state {
+    padding: clamp(16px, 4vw, 28px);
+}
+
+.contributor-posts__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-block: 16px;
+}
+
+.contributor-posts .button:disabled {
+    opacity: 0.55;
+    cursor: default;
+    box-shadow: none;
+}
+
+.contributor-posts__fields {
+    display: grid;
+    gap: 16px;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.contributor-posts__fields legend {
+    margin-bottom: 12px;
+    color: var(--color-navy);
+    font-weight: 700;
+}
+
+.contributor-posts__fields label {
+    display: grid;
+    gap: 4px;
+    min-inline-size: 0;
+}
+
+.contributor-posts__fields :is(input, textarea) {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--color-blue);
+    border-radius: 8px;
+    background: var(--color-white);
+    color: var(--color-text);
+    font: inherit;
+}
+
+.contributor-posts__fields textarea {
+    resize: vertical;
+}
+
+.contributor-posts__list {
+    display: grid;
+    gap: 16px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.contributor-posts__list li {
+    padding-top: 16px;
+    border-top: 1px solid #dce3e6;
+    overflow-wrap: anywhere;
+}
+
+.contributor-posts__list h3 {
+    margin: 0;
+}
+
+.contributor-posts__feedback {
+    padding: 12px;
+    border-inline-start: 3px solid var(--color-blue);
+    background: var(--color-background);
+    white-space: pre-wrap;
+}
+
+.contributor-posts__error {
+    color: #9e2828;
+}

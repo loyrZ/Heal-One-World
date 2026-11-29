@@ -1,6 +1,8 @@
 "use strict";
 require("dotenv").config();
 const mysql = require("mysql2/promise");
+const fs = require("node:fs/promises");
+const path = require("node:path");
 
 function displayWarningMessage(warning) {
     switch (warning.Code) {
@@ -276,6 +278,12 @@ async function makeVolunteerApplicationsTable(connection) {
         await connection.query(`USE \`${process.env.DB_NAME}\``);
         await makeClassesTable(connection);
         await makeUsersTable(connection);
+        // Use the same definition for fresh databases and existing installs.
+        const blogSchema = await fs.readFile(
+            path.join(__dirname, "..", "migrations", "004_blog_posts.sql"),
+            "utf8"
+        );
+        await connection.query(blogSchema);
         await makeVolunteerApplicationsTable(connection);
         await makePermissionTable(connection);
         await makeAnnouncementsTable(connection);
