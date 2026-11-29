@@ -71,6 +71,12 @@
     margin: 0;
 }
 
+.admin-blog__card .public-blog__cover {
+    max-width: 420px;
+    margin-block: 16px;
+    border-radius: 8px;
+}
+
 .admin-blog__text {
     white-space: pre-wrap;
 }

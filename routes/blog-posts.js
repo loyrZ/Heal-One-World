@@ -8,6 +8,8 @@ const router = express.Router();
 const MAX_UNSIGNED_INT = 4294967295;
 const PUBLIC_POST_ID = /^[A-Za-z0-9_-]{16}$/;
 const FIELD_LIMITS = { title: 160, summary: 400, content: 30000 };
+const COVER_IMAGE_FIELD = "coverImageUrl";
+const PUBLIC_IMAGE_PATH = /^\/images\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(?:avif|gif|jpe?g|png|webp)$/i;
 
 function isObject(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -25,8 +27,8 @@ function parsePostId(value) {
 
 function readPost(req, res) {
     const body = req.body;
-    if (!isObject(body) || Object.keys(body).some(key => !Object.hasOwn(FIELD_LIMITS, key))) {
-        res.status(400).json({ error: "Send only a title, summary, and article content." });
+    if (!isObject(body) || Object.keys(body).some(key => key !== COVER_IMAGE_FIELD && !Object.hasOwn(FIELD_LIMITS, key))) {
+        res.status(400).json({ error: "Send a title, summary, article content, and an optional cover image path." });
         return null;
     }
 
@@ -39,6 +41,15 @@ function readPost(req, res) {
             errors[field] = `Enter between 1 and ${limit} characters.`;
         } else {
             values[field] = value;
+        }
+    }
+
+    if (Object.hasOwn(body, COVER_IMAGE_FIELD)) {
+        const cover = typeof body.coverImageUrl === "string" ? body.coverImageUrl.trim() : null;
+        if (cover === null || cover.length > 255 || (cover !== "" && !PUBLIC_IMAGE_PATH.test(cover))) {
+            errors.coverImageUrl = "Enter a site image path such as /images/awareness-festival.png.";
+        } else {
+            values.coverImageUrl = cover || null;
         }
     }
 

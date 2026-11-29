@@ -42,12 +42,15 @@ router.get("/about.html", (req, res) => {
   res.redirect("/about");
 });
 
+router.get("/blog.html", (req, res) => {
+  res.redirect("/blog");
+});
+
 // Temporary destinations for unfinished pages.
 const placeholderRoutes = [
   "/programs.html",
   "/volunteer.html",
   "/rent.html",
-  "/blog.html",
   "/donate.html"
 ];
 

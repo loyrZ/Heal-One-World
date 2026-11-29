@@ -99,6 +99,7 @@ test("creates a draft under the authenticated author and rejects extra or invali
         assert.match(sql, /INSERT INTO blog_posts/);
         assert.deepEqual(params.slice(0, 4), [23, VALID_POST.title, VALID_POST.summary, VALID_POST.content]);
         assert.match(params[4], /^[A-Za-z0-9_-]{16}$/);
+        assert.equal(params[5], null);
         return [{ insertId: 41 }];
     });
     const response = await request("POST", "/mine", { account: "contributor", body: VALID_POST });
@@ -137,6 +138,7 @@ test("lets instructors create drafts and send them for review", async () => {
         if (sql.startsWith("INSERT")) {
             assert.deepEqual(params.slice(0, 4), [23, VALID_POST.title, VALID_POST.summary, VALID_POST.content]);
             assert.match(params[4], /^[A-Za-z0-9_-]{16}$/);
+            assert.equal(params[5], null);
             return [{ insertId: 41 }];
         }
         assert.match(sql, /status = 'pending'/);
@@ -161,6 +163,7 @@ test("lets an administrator publish their own saved draft without a separate rev
         assert.match(sql, /status = 'approved'/);
         assert.match(sql, /reviewer_id = \?/);
         assert.match(sql, /published_title = title, published_summary = summary, published_content = content/);
+        assert.match(sql, /published_cover_image_url = cover_image_url/);
         assert.match(sql, /WHERE id = \? AND author_id = \? AND status = 'draft'/);
         assert.deepEqual(params, [57, 41, 57]);
         return [{ affectedRows: 1 }];
@@ -175,6 +178,7 @@ test("publishes the reviewed revision and rejects stale reviews", async () => {
     execute.mock.mockImplementation(async (sql, params) => {
         if (sql.startsWith("SELECT")) return [[{ id: 41 }]];
         assert.match(sql, /published_title = title, published_summary = summary, published_content = content/);
+        assert.match(sql, /published_cover_image_url = cover_image_url/);
         assert.match(sql, /WHERE id = \? AND status = 'pending' AND revision = \?/);
         assert.deepEqual(params, [57, 41, 2]);
         return [{ affectedRows }];
@@ -208,7 +212,7 @@ test("unpublishes the approved copy and lets an administrator delete the post", 
             assert.equal(sql, "DELETE FROM blog_posts WHERE id = ?");
         } else {
             assert.match(sql, /SET published_at = NULL, published_title = NULL,/);
-            assert.match(sql, /published_summary = NULL, published_content = NULL/);
+            assert.match(sql, /published_summary = NULL, published_content = NULL, published_cover_image_url = NULL/);
             assert.match(sql, /WHERE id = \? AND published_at IS NOT NULL/);
         }
         return [{ affectedRows: 1 }];
@@ -236,7 +240,7 @@ test("lists submitted posts for admins and uses the published copy while an edit
 });
 
 test("public endpoints serve only the approved copy and return 404 when it is removed", async () => {
-    const published = { publicId: "P7kQ2mVzA3xj_9Le", title: "Approved title", summary: "Published summary", publishedAt: "2026-11-28" };
+    const published = { publicId: "P7kQ2mVzA3xj_9Le", title: "Approved title", summary: "Published summary", coverImageUrl: "/images/awareness-festival.png", publishedAt: "2026-11-28" };
     const article = { ...published, content: "The approved article.", authorName: "Community instructor", authorRole: "Instructor" };
     const articlePath = `/public/${published.publicId}`;
     let isPublished = true;
@@ -251,6 +255,7 @@ test("public endpoints serve only the approved copy and return 404 when it is re
         assert.match(sql, /published_at IS NOT NULL/);
         assert.match(sql, /published_title AS title, (?:post\.)?published_summary AS summary/);
         assert.match(sql, /public_id AS publicId/);
+        assert.match(sql, /published_cover_image_url AS coverImageUrl/);
         assert.doesNotMatch(sql, /email|review_feedback|reviewer_id|SELECT (?:post\.)?id,/);
         if (params) {
             assert.match(sql, /WHERE post.public_id = \? AND post.published_at IS NOT NULL/);
@@ -283,4 +288,48 @@ test("public endpoints serve only the approved copy and return 404 when it is re
     const unknown = await request("GET", `${articlePath}/unknown`);
     assert.equal(unknown.status, 404);
     assert.deepEqual(unknown.body, { error: "Blog API route not found." });
+});
+
+
+test("accepts approved site image paths and rejects external, traversal, and unsupported paths", async () => {
+    const calls = execute.mock.callCount();
+    for (const coverImageUrl of [
+        "https://example.com/cover.png",
+        "//example.com/cover.png",
+        "/images/../cover.png",
+        "/images/cover.svg"
+    ]) {
+        const response = await request("POST", "/mine", {
+            account: "instructor", body: { ...VALID_POST, coverImageUrl }
+        });
+        assert.equal(response.status, 400);
+        assert.ok(response.body.errors.coverImageUrl);
+    }
+    assert.equal(execute.mock.callCount(), calls);
+
+    execute.mock.mockImplementation(async (sql, params) => {
+        assert.match(sql, /cover_image_url/);
+        assert.equal(params[5], "/images/awareness-festival.png");
+        return [{ insertId: 42 }];
+    });
+    const response = await request("POST", "/mine", {
+        account: "instructor", body: { ...VALID_POST, coverImageUrl: "/images/awareness-festival.png" }
+    });
+    assert.equal(response.status, 201);
+});
+
+test("distinguishes keeping an existing cover and removing it from a draft", async () => {
+    let overwriteCover = false;
+    execute.mock.mockImplementation(async (sql, params) => {
+        assert.match(sql, /cover_image_url = IF\(\?, \?, cover_image_url\)/);
+        assert.equal(params[3], overwriteCover);
+        assert.equal(params[4], null);
+        assert.doesNotMatch(sql, /published_cover_image_url/);
+        return [{ affectedRows: 1 }];
+    });
+    assert.equal((await request("PUT", "/mine/41", { account: "contributor", body: VALID_POST })).status, 204);
+    overwriteCover = true;
+    assert.equal((await request("PUT", "/mine/41", {
+        account: "contributor", body: { ...VALID_POST, coverImageUrl: "" }
+    })).status, 204);
 });

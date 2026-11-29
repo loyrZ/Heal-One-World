@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/react";
 import { useApplicationPermissions } from "../../components/Account/ApplicationAccountGate.jsx";
+import { BlogCover } from "../../components/Blog/BlogPresentation.jsx";
 import ContributorPosts from "../../components/Blog/ContributorPosts.jsx";
 import { requestBlog } from "../../components/Blog/blogApi.js";
 import AdminLayout from "../AdminLayout.jsx";
@@ -53,6 +54,8 @@ function PostDetails({ post, pending, onReview, onManage, headingRef }) {
                 )}
                 {post.publishedAt && <div><dt>Published</dt><dd>{formatDate(post.publishedAt)}</dd></div>}
             </dl>
+
+            <BlogCover src={post.coverImageUrl} />
 
             <h3>Summary</h3>
             <p className="admin-blog__text">{post.summary}</p>

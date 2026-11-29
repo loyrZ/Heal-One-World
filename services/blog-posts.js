@@ -4,7 +4,7 @@ const { randomBytes } = require("node:crypto");
 const db = require("../conf/database");
 
 const EDITOR_FIELDS = `
-    id, title, summary, content, revision, status,
+    id, title, summary, content, cover_image_url AS coverImageUrl, revision, status,
     review_feedback AS reviewFeedback,
     created_at AS createdAt, updated_at AS updatedAt,
     submitted_at AS submittedAt, reviewed_at AS reviewedAt,
@@ -14,7 +14,8 @@ const EDITOR_FIELDS = `
 const PUBLISH_FIELDS = `
     status = 'approved', review_feedback = NULL, reviewer_id = ?,
     reviewed_at = CURRENT_TIMESTAMP, published_at = CURRENT_TIMESTAMP,
-    published_title = title, published_summary = summary, published_content = content
+    published_title = title, published_summary = summary, published_content = content,
+    published_cover_image_url = cover_image_url
 `;
 
 async function listOwnPosts(authorId) {
@@ -26,10 +27,10 @@ async function listOwnPosts(authorId) {
     return rows;
 }
 
-async function createPost(authorId, { title, summary, content }) {
+async function createPost(authorId, { title, summary, content, coverImageUrl = null }) {
     const [result] = await db.execute(
-        "INSERT INTO blog_posts (author_id, title, summary, content, public_id) VALUES (?, ?, ?, ?, ?)",
-        [authorId, title, summary, content, randomBytes(12).toString("base64url")]
+        "INSERT INTO blog_posts (author_id, title, summary, content, public_id, cover_image_url) VALUES (?, ?, ?, ?, ?, ?)",
+        [authorId, title, summary, content, randomBytes(12).toString("base64url"), coverImageUrl]
     );
     return { id: result.insertId, status: "draft" };
 }
@@ -42,13 +43,14 @@ async function unchangedReason(id, authorId) {
     return rows.length ? "conflict" : "missing";
 }
 
-async function saveOwnPost(id, authorId, { title, summary, content }) {
+async function saveOwnPost(id, authorId, { title, summary, content, coverImageUrl }) {
     const [result] = await db.execute(
         `UPDATE blog_posts
-         SET title = ?, summary = ?, content = ?, revision = revision + 1,
+         SET title = ?, summary = ?, content = ?,
+             cover_image_url = IF(?, ?, cover_image_url), revision = revision + 1,
              status = 'draft', submitted_at = NULL
          WHERE id = ? AND author_id = ? AND status <> 'pending'`,
-        [title, summary, content, id, authorId]
+        [title, summary, content, coverImageUrl !== undefined, coverImageUrl ?? null, id, authorId]
     );
     return result.affectedRows ? "saved" : unchangedReason(id, authorId);
 }
@@ -71,6 +73,8 @@ async function listAdminPosts() {
                 CASE WHEN post.status = 'draft' THEN post.published_title ELSE post.title END AS title,
                 CASE WHEN post.status = 'draft' THEN post.published_summary ELSE post.summary END AS summary,
                 CASE WHEN post.status = 'draft' THEN post.published_content ELSE post.content END AS content,
+                CASE WHEN post.status = 'draft'
+                    THEN post.published_cover_image_url ELSE post.cover_image_url END AS coverImageUrl,
                 post.submitted_at AS submittedAt, post.reviewed_at AS reviewedAt,
                 post.published_at AS publishedAt, post.review_feedback AS reviewFeedback,
                 author.name AS authorName, reviewer.name AS reviewerName
@@ -86,7 +90,7 @@ async function listAdminPosts() {
 async function listPublishedPosts() {
     const [rows] = await db.execute(
         `SELECT public_id AS publicId, published_title AS title, published_summary AS summary,
-                published_at AS publishedAt
+                published_cover_image_url AS coverImageUrl, published_at AS publishedAt
          FROM blog_posts
          WHERE published_at IS NOT NULL AND public_id IS NOT NULL
          ORDER BY published_at DESC, id DESC`
@@ -97,7 +101,8 @@ async function listPublishedPosts() {
 async function getPublishedPost(publicId) {
     const [rows] = await db.execute(
         `SELECT post.public_id AS publicId, post.published_title AS title, post.published_summary AS summary,
-                post.published_content AS content, post.published_at AS publishedAt,
+                post.published_content AS content, post.published_cover_image_url AS coverImageUrl,
+                post.published_at AS publishedAt,
                 author.name AS authorName,
                 CASE
                     WHEN author_permissions.admin = 1 THEN 'Administrator'
@@ -136,7 +141,7 @@ async function unpublishPost(id) {
     const [result] = await db.execute(
         `UPDATE blog_posts
          SET published_at = NULL, published_title = NULL,
-             published_summary = NULL, published_content = NULL
+             published_summary = NULL, published_content = NULL, published_cover_image_url = NULL
          WHERE id = ? AND published_at IS NOT NULL`,
         [id]
     );

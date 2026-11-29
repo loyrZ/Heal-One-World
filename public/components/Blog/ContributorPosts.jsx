@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/react";
+import { isPublicBlogCoverPath } from "./BlogPresentation.jsx";
 import { requestBlog } from "./blogApi.js";
 import "./ContributorPosts.css";
 
 const FIELDS = [
     { name: "title", label: "Title", maxLength: 160 },
     { name: "summary", label: "Summary", maxLength: 400, rows: 3 },
-    { name: "content", label: "Article content", maxLength: 30000, rows: 12 }
+    { name: "content", label: "Article content", maxLength: 30000, rows: 12 },
+    { name: "coverImageUrl", label: "Cover image path", maxLength: 255, optional: true }
 ];
 const STATUS_LABELS = {
     draft: "Draft",
@@ -19,7 +21,8 @@ function postFields(post) {
     return {
         title: post?.title ?? "",
         summary: post?.summary ?? "",
-        content: post?.content ?? ""
+        content: post?.content ?? "",
+        coverImageUrl: post?.coverImageUrl ?? ""
     };
 }
 
@@ -39,7 +42,7 @@ export default function ContributorPosts({ canPublish = false, startEditing = fa
 
     const editing = editor !== null && posts !== null;
     const submitLabel = canPublish ? "Publish post" : "Submit for review";
-    const dirty = editing && FIELDS.some(({ name }) => values[name] !== editor[name]);
+    const dirty = editing && FIELDS.some(({ name }) => values[name] !== (editor[name] ?? ""));
 
     useEffect(() => {
         const controller = new AbortController();
@@ -87,10 +90,11 @@ export default function ContributorPosts({ canPublish = false, startEditing = fa
         const body = {
             title: values.title.trim(),
             summary: values.summary.trim(),
-            content: values.content.trim()
+            content: values.content.trim(),
+            coverImageUrl: values.coverImageUrl.trim()
         };
-        const invalid = FIELDS.find(({ name, maxLength }) =>
-            !body[name] || body[name].length > maxLength
+        const invalid = FIELDS.find(({ name, maxLength, optional }) =>
+            (!optional && !body[name]) || body[name].length > maxLength
         );
 
         setError("");
@@ -98,6 +102,12 @@ export default function ContributorPosts({ canPublish = false, startEditing = fa
         if (invalid) {
             setError(`Enter ${invalid.label.toLowerCase()} (1 to ${invalid.maxLength} characters).`);
             event.currentTarget.elements.namedItem(invalid.name)?.focus();
+            return;
+        }
+
+        if (body.coverImageUrl && !isPublicBlogCoverPath(body.coverImageUrl)) {
+            setError("Enter a site image path such as /images/awareness-festival.png.");
+            event.currentTarget.elements.namedItem("coverImageUrl")?.focus();
             return;
         }
 
@@ -176,21 +186,27 @@ export default function ContributorPosts({ canPublish = false, startEditing = fa
                     <form onSubmit={savePost}>
                         <fieldset className="contributor-posts__fields" disabled={Boolean(busy)}>
                             <legend>Post details</legend>
-                            {FIELDS.map(({ name, label, maxLength, rows }) => {
+                            {FIELDS.map(({ name, label, maxLength, rows, optional }) => {
                                 const Field = rows ? "textarea" : "input";
                                 return (
                                     <label key={name} htmlFor={`blog-${name}`}>
-                                        <span>{label}</span>
+                                        <span>{label}{optional && " (optional)"}</span>
                                         <Field
                                             id={`blog-${name}`}
                                             name={name}
                                             type={rows ? undefined : "text"}
                                             rows={rows}
-                                            required
+                                            required={!optional}
+                                            aria-describedby={optional ? "blog-cover-hint" : undefined}
                                             maxLength={maxLength}
                                             value={values[name]}
                                             onChange={event => setValues({ ...values, [name]: event.target.value })}
                                         />
+                                        {optional && (
+                                            <small id="blog-cover-hint">
+                                                Use an existing site image, for example /images/awareness-festival.png.
+                                            </small>
+                                        )}
                                     </label>
                                 );
                             })}

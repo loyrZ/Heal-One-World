@@ -16,9 +16,13 @@ export function PublishedDate({ value }) {
     return <time dateTime={date.toISOString()}>{PUBLICATION_DATE.format(date)}</time>;
 }
 
+export function isPublicBlogCoverPath(path) {
+    return typeof path === "string" && path.length <= 255 && PUBLIC_IMAGE_PATH.test(path);
+}
+
 export function BlogCover({ src, lazy = false }) {
     const [failedSrc, setFailedSrc] = useState(null);
-    if (typeof src !== "string" || !PUBLIC_IMAGE_PATH.test(src) || src === failedSrc) return null;
+    if (!isPublicBlogCoverPath(src) || src === failedSrc) return null;
 
     return (
         <img
