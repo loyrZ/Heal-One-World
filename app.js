@@ -34,6 +34,9 @@ app.use(
 );
 app.use("/api/classes", require("./routes/classes"));
 app.use("/api/my-registrations", require("./routes/my-registrations"));
+app.use("/api", (_req, res) => {
+    res.status(404).json({ error: "API route not found." });
+});
 // Add new route files here, e.g. app.use("/classes", require("./routes/classes"));
 
 // Load the shared React account menu on static public pages.
