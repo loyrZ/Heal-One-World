@@ -99,7 +99,7 @@ export default function AccountMenu() {
                     id={dropdownId}
                     className="account-menu__dropdown"
                 >
-                    <a href="/account" onClick={() => setIsOpen(false)}>
+                    <a href="/dashboard" onClick={() => setIsOpen(false)}>
                         My dashboard
                     </a>
                     <a

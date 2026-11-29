@@ -1,6 +1,8 @@
 "use strict";
 require("dotenv").config();
 const mysql = require("mysql2/promise");
+const fs = require("node:fs/promises");
+const path = require("node:path");
 
 function displayWarningMessage(warning) {
     switch (warning.Code) {
@@ -56,7 +58,11 @@ async function makeClassesTable(connection) {
             location VARCHAR(255) NULL,
             meeting_link VARCHAR(2048) NULL,
             capacity INT UNSIGNED NULL,
-            status ENUM('pending', 'published') NOT NULL DEFAULT 'pending',
+            status ENUM('pending', 'published', 'canceled') NOT NULL DEFAULT 'pending',
+            -- HOW-287: who canceled and when. No foreign key here because the
+            -- users table is created after this one; migration 003 adds it.
+            canceled_at TIMESTAMP NULL DEFAULT NULL,
+            canceled_by_fk INT UNSIGNED NULL DEFAULT NULL,
             created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
                 ON UPDATE CURRENT_TIMESTAMP,
@@ -297,6 +303,12 @@ async function makeVolunteerApplicationsTable(connection) {
         await connection.query(`USE \`${process.env.DB_NAME}\``);
         await makeClassesTable(connection);
         await makeUsersTable(connection);
+        // Use the same definition for fresh databases and existing installs.
+        const blogSchema = await fs.readFile(
+            path.join(__dirname, "..", "migrations", "004_blog_posts.sql"),
+            "utf8"
+        );
+        await connection.query(blogSchema);
         await makeVolunteerApplicationsTable(connection);
         await makePermissionTable(connection);
         await makeAnnouncementsTable(connection);
