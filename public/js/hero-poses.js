@@ -1,11 +1,11 @@
 const layer = document.querySelector(".hero-poses");
 const toggle = document.querySelector(".hero-motion-toggle");
 
-const poses = [
+const POSES = [
     "tree", "warrior-ii", "triangle", "low-lunge",
     "dancer", "downward-dog", "easy-seat", "cobra"
 ];
-const colors = [
+const COLORS = [
     "var(--color-blue)",
     "var(--color-green)",
     "#00a9c7",
@@ -14,12 +14,14 @@ const colors = [
     "#ef842c",
     "#dba91b"
 ];
-const sizes = [
+const SIZES = [
     "clamp(62px, 8vw, 112px)",
     "clamp(85px, 12vw, 165px)",
     "clamp(102px, 16vw, 206px)",
     "clamp(112px, 19vw, 240px)"
 ];
+
+const PASSES = ["hero-pose-pass-fast", "hero-pose-pass-medium", "hero-pose-pass-slow"];
 
 function shuffle(items) {
     const result = [...items];
@@ -50,10 +52,9 @@ function makePicker(items) {
 }
 
 if (layer && toggle) {
-    const shuffledSizes = shuffle(sizes);
-    const passes = ["hero-pose-pass-fast", "hero-pose-pass-medium", "hero-pose-pass-slow"];
-    const nextPose = makePicker(poses);
-    const nextColor = makePicker(colors);
+    const shuffledSizes = shuffle(SIZES);
+    const nextPose = makePicker(POSES);
+    const nextColor = makePicker(COLORS);
 
     function updateAppearance(silhouette) {
         silhouette.style.setProperty("--pose", `url("/images/yoga/${nextPose()}.svg")`);
@@ -62,7 +63,7 @@ if (layer && toggle) {
 
     const tracks = Array.from({ length: 12 }, (_, index) => {
         const silhouette = document.createElement("span");
-        silhouette.style.setProperty("--pose-size", shuffledSizes[index % sizes.length]);
+        silhouette.style.setProperty("--pose-size", shuffledSizes[index % SIZES.length]);
 
         silhouette.addEventListener("animationiteration", () => {
             if (!layer.hasAttribute("data-resizing") && silhouette.offsetWidth) {
@@ -82,11 +83,11 @@ if (layer && toggle) {
         // Equal launch spacing, with different travel times within each loop.
         const duration = (width + 160) * 15 / 1600;
         const stagger = duration / visibleTracks.length;
-        const speedOrder = shuffle(passes);
+        const speedOrder = shuffle(PASSES);
 
         visibleTracks.forEach((silhouette, index) => {
             updateAppearance(silhouette);
-            silhouette.style.setProperty("--pose-animation", speedOrder[index % passes.length]);
+            silhouette.style.setProperty("--pose-animation", speedOrder[index % PASSES.length]);
             silhouette.style.setProperty("--pose-duration", `${duration}s`);
             silhouette.style.setProperty("--pose-delay", `${-(visibleTracks.length - index - 0.5) * stagger}s`);
         });

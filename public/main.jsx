@@ -32,8 +32,8 @@ import AboutUs from "./AboutUsPage/AboutUs.jsx";
 import PublicHeader from "./components/Header/PublicHeader.jsx";
 import Footer from "./components/Footer/Footer.jsx";
 
-import "./css/theme.css";
 import "./css/layout.css";
+import "./css/theme.css";
 import "./css/components.css";
 import "./css/not-found.css";
 
