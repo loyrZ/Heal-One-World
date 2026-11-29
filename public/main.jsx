@@ -37,9 +37,10 @@ import AboutUs from "./AboutUsPage/AboutUs.jsx";
 import PublicHeader from "./components/Header/PublicHeader.jsx";
 import Footer from "./components/Footer/Footer.jsx";
 
-import "./css/theme.css";
 import "./css/layout.css";
+import "./css/theme.css";
 import "./css/components.css";
+import "./css/not-found.css";
 
 function dashboardDestination(permissions) {
     if (permissions?.administrator === true) return "/admin/dashboard";
@@ -115,7 +116,17 @@ const pages = {
 };
 
 function NotFound() {
-    return <p>Page not found.</p>;
+    return (
+        <main className="not-found container" aria-labelledby="not-found-title">
+            <p className="not-found__code">404</p>
+            <h1 id="not-found-title">Page not found</h1>
+            <p>The page you’re looking for may have moved or no longer exists.</p>
+            <div className="not-found__actions">
+                <a className="button button--primary" href="/">Back to home</a>
+                <a className="button button--outline" href="/classes">Browse classes</a>
+            </div>
+        </main>
+    );
 }
 
 const path = window.location.pathname.replace(/\/+$/, "") || "/";
