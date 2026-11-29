@@ -1,8 +1,6 @@
-import { BlogCover, BlogLoadError, PublishedDate } from "./BlogPresentation.jsx";
+import { BlogArtwork, BlogLoadError, PublishedDate } from "./BlogPresentation.jsx";
 import { usePublicBlog } from "./publicBlogApi.js";
 import "./PublicBlog.css";
-
-const BLOG_COVER_COLORS = ["blue", "green", "sand", "navy", "turquoise"];
 
 export default function PublicBlog() {
     const { status, data: posts, retry } = usePublicBlog();
@@ -27,21 +25,22 @@ export default function PublicBlog() {
                     ) : (
                         <ul className="public-blog__list" aria-label="Published blog posts">
                             {posts.map(post => (
-                                <li key={post.id}>
-                                    <article className="public-blog__card">
-                                        <div
-                                            className="public-blog__card-cover"
-                                            data-color={BLOG_COVER_COLORS[post.id % BLOG_COVER_COLORS.length]}
-                                            aria-hidden="true"
-                                        >
-                                            <BlogCover src={post.coverImageUrl} lazy />
-                                        </div>
+                                <li key={post.publicId}>
+                                    <a
+                                        className="public-blog__card"
+                                        href={`/blog/${post.publicId}`}
+                                        aria-labelledby={`blog-post-title-${post.publicId}`}
+                                    >
+                                        <BlogArtwork post={post} className="public-blog__card-cover" lazy />
                                         <div className="public-blog__card-body">
                                             <PublishedDate value={post.publishedAt} />
-                                            <h2>{post.title}</h2>
+                                            <h2 id={`blog-post-title-${post.publicId}`}>{post.title}</h2>
                                             <p>{post.summary}</p>
+                                            <span className="public-blog__card-action">
+                                                Read article <span aria-hidden="true">→</span>
+                                            </span>
                                         </div>
-                                    </article>
+                                    </a>
                                 </li>
                             ))}
                         </ul>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+const BLOG_COVER_COLORS = ["blue", "green", "mint", "navy", "turquoise"];
 const PUBLIC_IMAGE_PATH = /^\/images\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(?:avif|gif|jpe?g|png|webp)$/i;
 const PUBLICATION_DATE = new Intl.DateTimeFormat("en-US", {
     dateStyle: "long",
@@ -28,6 +29,20 @@ export function BlogCover({ src, lazy = false }) {
             decoding="async"
             onError={() => setFailedSrc(src)}
         />
+    );
+}
+
+export function BlogArtwork({ post, className, lazy = false }) {
+    const color = BLOG_COVER_COLORS[post.publicId.charCodeAt(0) % BLOG_COVER_COLORS.length];
+
+    return (
+        <div
+            className={`public-blog__artwork ${className}`}
+            data-color={color}
+            aria-hidden="true"
+        >
+            <BlogCover src={post.coverImageUrl} lazy={lazy} />
+        </div>
     );
 }
 

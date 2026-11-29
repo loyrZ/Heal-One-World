@@ -1,5 +1,6 @@
 CREATE TABLE IF NOT EXISTS blog_posts (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    public_id CHAR(16) CHARACTER SET ascii COLLATE ascii_bin NULL,
     author_id INT UNSIGNED NOT NULL,
     title VARCHAR(160) NOT NULL,
     summary VARCHAR(400) NOT NULL,
@@ -17,6 +18,7 @@ CREATE TABLE IF NOT EXISTS blog_posts (
     published_content MEDIUMTEXT NULL,
     published_at TIMESTAMP NULL DEFAULT NULL,
     PRIMARY KEY (id),
+    UNIQUE KEY uq_blog_public_id (public_id),
     KEY idx_blog_author (author_id, updated_at, id),
     KEY idx_blog_review (status, submitted_at, id),
     KEY idx_blog_published (published_at, id),

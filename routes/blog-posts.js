@@ -6,6 +6,7 @@ const posts = require("../services/blog-posts");
 
 const router = express.Router();
 const MAX_UNSIGNED_INT = 4294967295;
+const PUBLIC_POST_ID = /^[A-Za-z0-9_-]{16}$/;
 const FIELD_LIMITS = { title: 160, summary: 400, content: 30000 };
 
 function isObject(value) {
@@ -106,11 +107,11 @@ router.get("/public", noStore, async (_req, res) => {
     res.json(await posts.listPublishedPosts());
 });
 
-router.get("/public/:id", noStore, async (req, res) => {
-    const id = parsePostId(req.params.id);
-    if (!id) return postMissing(res);
+router.get("/public/:publicId", noStore, async (req, res) => {
+    const { publicId } = req.params;
+    if (!PUBLIC_POST_ID.test(publicId)) return postMissing(res);
 
-    const post = await posts.getPublishedPost(id);
+    const post = await posts.getPublishedPost(publicId);
     return post ? res.json(post) : postMissing(res);
 });
 

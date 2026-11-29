@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 
-export function usePublicBlog(postId) {
+function isPublicPost(post) {
+    return typeof post?.publicId === "string" &&
+        /^[A-Za-z0-9_-]{16}$/.test(post.publicId) &&
+        typeof post.title === "string";
+}
+
+export function usePublicBlog(publicId) {
     const [state, setState] = useState({ status: "loading" });
     const [attempt, setAttempt] = useState(0);
 
@@ -9,7 +15,7 @@ export function usePublicBlog(postId) {
 
         async function loadPosts() {
             try {
-                const path = postId === undefined ? "" : `/${encodeURIComponent(postId)}`;
+                const path = publicId === undefined ? "" : `/${encodeURIComponent(publicId)}`;
                 const response = await fetch(`/api/blog-posts/public${path}`, {
                     headers: { Accept: "application/json" },
                     signal: controller.signal
@@ -17,7 +23,7 @@ export function usePublicBlog(postId) {
 
                 if (controller.signal.aborted) return;
 
-                if (postId !== undefined && response.status === 404) {
+                if (publicId !== undefined && response.status === 404) {
                     setState({ status: "missing" });
                     return;
                 }
@@ -25,7 +31,10 @@ export function usePublicBlog(postId) {
                 if (!response.ok) throw new Error("The blog is unavailable.");
 
                 const data = await response.json();
-                if (postId === undefined ? !Array.isArray(data) : typeof data?.title !== "string") {
+                const valid = publicId === undefined
+                    ? Array.isArray(data) && data.every(isPublicPost)
+                    : isPublicPost(data);
+                if (!valid) {
                     throw new Error("The blog response could not be read.");
                 }
 
@@ -37,7 +46,7 @@ export function usePublicBlog(postId) {
 
         loadPosts();
         return () => controller.abort();
-    }, [postId, attempt]);
+    }, [publicId, attempt]);
 
     function retry() {
         setState({ status: "loading" });

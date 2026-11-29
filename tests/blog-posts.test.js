@@ -97,7 +97,8 @@ test("creates a draft under the authenticated author and rejects extra or invali
 
     execute.mock.mockImplementation(async (sql, params) => {
         assert.match(sql, /INSERT INTO blog_posts/);
-        assert.deepEqual(params, [23, VALID_POST.title, VALID_POST.summary, VALID_POST.content]);
+        assert.deepEqual(params.slice(0, 4), [23, VALID_POST.title, VALID_POST.summary, VALID_POST.content]);
+        assert.match(params[4], /^[A-Za-z0-9_-]{16}$/);
         return [{ insertId: 41 }];
     });
     const response = await request("POST", "/mine", { account: "contributor", body: VALID_POST });
@@ -134,7 +135,8 @@ test("requires an owned draft to submit for review", async () => {
 test("lets instructors create drafts and send them for review", async () => {
     execute.mock.mockImplementation(async (sql, params) => {
         if (sql.startsWith("INSERT")) {
-            assert.deepEqual(params, [23, VALID_POST.title, VALID_POST.summary, VALID_POST.content]);
+            assert.deepEqual(params.slice(0, 4), [23, VALID_POST.title, VALID_POST.summary, VALID_POST.content]);
+            assert.match(params[4], /^[A-Za-z0-9_-]{16}$/);
             return [{ insertId: 41 }];
         }
         assert.match(sql, /status = 'pending'/);
@@ -234,8 +236,9 @@ test("lists submitted posts for admins and uses the published copy while an edit
 });
 
 test("public endpoints serve only the approved copy and return 404 when it is removed", async () => {
-    const published = { id: 41, title: "Approved title", summary: "Published summary", publishedAt: "2026-11-28" };
-    const article = { ...published, content: "The approved article." };
+    const published = { publicId: "P7kQ2mVzA3xj_9Le", title: "Approved title", summary: "Published summary", publishedAt: "2026-11-28" };
+    const article = { ...published, content: "The approved article.", authorName: "Community instructor", authorRole: "Instructor" };
+    const articlePath = `/public/${published.publicId}`;
     let isPublished = true;
 
     execute.mock.mockImplementation(async (sql, params) => {
@@ -246,11 +249,17 @@ test("public endpoints serve only the approved copy and return 404 when it is re
         }
 
         assert.match(sql, /published_at IS NOT NULL/);
-        assert.match(sql, /published_title AS title, published_summary AS summary/);
-        assert.doesNotMatch(sql, /author_id|review_feedback|reviewer_id|SELECT id, title/);
+        assert.match(sql, /published_title AS title, (?:post\.)?published_summary AS summary/);
+        assert.match(sql, /public_id AS publicId/);
+        assert.doesNotMatch(sql, /email|review_feedback|reviewer_id|SELECT (?:post\.)?id,/);
         if (params) {
-            assert.deepEqual(params, [41]);
+            assert.match(sql, /WHERE post.public_id = \? AND post.published_at IS NOT NULL/);
+            assert.deepEqual(params, [published.publicId]);
             assert.match(sql, /published_content AS content/);
+            assert.match(sql, /author.name AS authorName/);
+            assert.match(sql, /WHEN author_permissions.admin = 1 THEN 'Administrator'\s+WHEN author_permissions.instructor = 1 THEN 'Instructor'\s+WHEN author_permissions.volunteer = 1 THEN 'Volunteer'/);
+            assert.match(sql, /ELSE 'Contributor'\s+END AS authorRole/);
+            assert.match(sql, /LEFT JOIN permission AS author_permissions ON author_permissions.id_fk = author.id_pk/);
         } else {
             assert.doesNotMatch(sql, /content/);
         }
@@ -261,14 +270,17 @@ test("public endpoints serve only the approved copy and return 404 when it is re
     assert.equal(list.status, 200);
     assert.equal(list.cache, "no-store");
     assert.deepEqual(list.body, [published]);
-    assert.deepEqual((await request("GET", "/public/41")).body, article);
+    assert.deepEqual((await request("GET", articlePath)).body, article);
 
     const removal = await request("POST", "/admin/41/unpublish", { account: "admin" });
     assert.equal(removal.status, 204);
     assert.deepEqual((await request("GET", "/public")).body, []);
+    assert.equal((await request("GET", articlePath)).status, 404);
+    const calls = execute.mock.callCount();
     assert.equal((await request("GET", "/public/41")).status, 404);
     assert.equal((await request("GET", "/public/abc")).status, 404);
-    const unknown = await request("GET", "/public/41/unknown");
+    assert.equal(execute.mock.callCount(), calls);
+    const unknown = await request("GET", `${articlePath}/unknown`);
     assert.equal(unknown.status, 404);
     assert.deepEqual(unknown.body, { error: "Blog API route not found." });
 });

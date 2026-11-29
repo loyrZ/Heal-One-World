@@ -13,7 +13,7 @@ Base path is /api/blog-posts. Successful draft updates, admin review decisions, 
 | Method and path | Access | Request |
 | --- | --- | --- |
 | GET /public | Anyone | Lists published post summaries and dates |
-| GET /public/:id | Anyone | Reads a published article or returns 404 |
+| GET /public/:publicId | Anyone | Reads a published article using its public ID or returns 404 |
 | GET /mine | Contributor | Lists their own posts and review status |
 | POST /mine | Contributor | title, summary, content |
 | PUT /mine/:id | Owner | title, summary, content |
@@ -34,3 +34,5 @@ Open **Blog** in the admin sidebar. Select a submission to read the article, che
 ## Database rollout
 
 Fresh databases include this table through the existing loader. For an existing database, apply [004_blog_posts.sql](../migrations/004_blog_posts.sql) after the users table exists and before using the blog API. Verify the deployment on a disposable MySQL database first. Coordinate shared database changes with the team. The migration creates a table and does not change existing rows. If application code is rolled back, leave the table in place so submitted posts are preserved.
+
+For a database that already has the original blog table, run `node migrations/005_blog_public_ids.js` before starting the new code. Run it after stopping versions of the app that do not assign public IDs. It adds an indexed public ID and fills in missing IDs on existing posts. A repeated run preserves all assigned URLs. If the app is rolled back and older code creates posts, rerun the migration before restoring the new version.

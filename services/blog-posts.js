@@ -1,5 +1,6 @@
 "use strict";
 
+const { randomBytes } = require("node:crypto");
 const db = require("../conf/database");
 
 const EDITOR_FIELDS = `
@@ -27,8 +28,8 @@ async function listOwnPosts(authorId) {
 
 async function createPost(authorId, { title, summary, content }) {
     const [result] = await db.execute(
-        "INSERT INTO blog_posts (author_id, title, summary, content) VALUES (?, ?, ?, ?)",
-        [authorId, title, summary, content]
+        "INSERT INTO blog_posts (author_id, title, summary, content, public_id) VALUES (?, ?, ?, ?, ?)",
+        [authorId, title, summary, content, randomBytes(12).toString("base64url")]
     );
     return { id: result.insertId, status: "draft" };
 }
@@ -84,21 +85,31 @@ async function listAdminPosts() {
 
 async function listPublishedPosts() {
     const [rows] = await db.execute(
-        `SELECT id, published_title AS title, published_summary AS summary, published_at AS publishedAt
+        `SELECT public_id AS publicId, published_title AS title, published_summary AS summary,
+                published_at AS publishedAt
          FROM blog_posts
-         WHERE published_at IS NOT NULL
+         WHERE published_at IS NOT NULL AND public_id IS NOT NULL
          ORDER BY published_at DESC, id DESC`
     );
     return rows;
 }
 
-async function getPublishedPost(id) {
+async function getPublishedPost(publicId) {
     const [rows] = await db.execute(
-        `SELECT id, published_title AS title, published_summary AS summary,
-                published_content AS content, published_at AS publishedAt
-         FROM blog_posts
-         WHERE id = ? AND published_at IS NOT NULL`,
-        [id]
+        `SELECT post.public_id AS publicId, post.published_title AS title, post.published_summary AS summary,
+                post.published_content AS content, post.published_at AS publishedAt,
+                author.name AS authorName,
+                CASE
+                    WHEN author_permissions.admin = 1 THEN 'Administrator'
+                    WHEN author_permissions.instructor = 1 THEN 'Instructor'
+                    WHEN author_permissions.volunteer = 1 THEN 'Volunteer'
+                    ELSE 'Contributor'
+                END AS authorRole
+         FROM blog_posts AS post
+         JOIN users AS author ON author.id_pk = post.author_id
+         LEFT JOIN permission AS author_permissions ON author_permissions.id_fk = author.id_pk
+         WHERE post.public_id = ? AND post.published_at IS NOT NULL`,
+        [publicId]
     );
     return rows[0] ?? null;
 }

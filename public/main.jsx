@@ -30,6 +30,7 @@ import VolunteerApplication from "./components/Volunteer/VolunteerApplication.js
 import VolunteerApplicationList from "./admin/volunteers/VolunteerApplicationList.jsx";
 import VolunteerApplicationReview from "./admin/volunteers/VolunteerApplicationReview.jsx";
 
+import BlogArticle from "./components/Blog/BlogArticle.jsx";
 import PublicBlog from "./components/Blog/PublicBlog.jsx";
 import PublicAnnouncements from "./PublicAnnouncements/public_announcements.jsx";
 import AboutUs from "./AboutUsPage/AboutUs.jsx";
@@ -124,6 +125,7 @@ const classEditMatch = path.match(/^\/admin\/classes\/(\d+)\/edit$/);
 // HOW-147: /admin/classes/12/roster
 const classRosterMatch = path.match(/^\/admin\/classes\/(\d+)\/roster$/);
 const volunteerApplicationMatch = path.match(/^\/admin\/volunteers\/(\d+)$/);
+const blogArticleMatch = path.match(/^\/blog\/([^/]+)$/);
 
 function ClassEditPage() {
     return <ClassEdit classId={classEditMatch[1]} />;
@@ -137,11 +139,16 @@ function VolunteerApplicationReviewPage() {
     return <VolunteerApplicationReview applicationId={volunteerApplicationMatch[1]} />;
 }
 
+function BlogArticlePage() {
+    return <BlogArticle publicId={blogArticleMatch[1]} />;
+}
+
 const Page =
     pages[path] ||
     (classEditMatch ? ClassEditPage :
      classRosterMatch ? ClassRosterPage :
      volunteerApplicationMatch ? VolunteerApplicationReviewPage :
+     blogArticleMatch ? BlogArticlePage :
      path.startsWith("/sign-in/") ? Login :
      path.startsWith("/sign-up/") ? Signup :
      NotFound);
@@ -152,7 +159,7 @@ const usesPublicHeader = [
     "/about",
     "/PublicAnnouncements",
     "/blog"
-].includes(path);
+].includes(path) || Boolean(blogArticleMatch);
 
 createRoot(document.getElementById("root")).render(
     <StrictMode>
