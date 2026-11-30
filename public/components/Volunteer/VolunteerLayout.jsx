@@ -4,12 +4,11 @@ import "../../css/theme.css";
 import "../../css/layout.css";
 import "./VolunteerLayout.css";
 
-// Links on sidebar for pages that are coming later
 const NAV = [
     { label: "Dashboard", href: "/volunteer" },
-    { label: "Create a class", soon: true },
-    { label: "Upcoming classes", soon: true },
-    { label: "Previous classes", soon: true },
+        { label: "Create a class", href: "/volunteer/classes/new" },
+    { label: "Upcoming classes", href: "/volunteer/classes/upcoming" },
+    { label: "Previous classes", href: "/volunteer/classes/previous" },
     { label: "My blog posts", href: "/volunteer/blog" },
     { label: "Settings", href: "/volunteer/profile" },
     { label: "Instructor Profile", href: "/instructor/profile" },

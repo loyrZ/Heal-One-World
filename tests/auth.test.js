@@ -195,6 +195,10 @@ test("instructors can access instructor resources", async () => {
 
   assert.equal(result.nextCalled, true);
   assert.equal(result.error, null);
+  assert.equal(result.req.applicationUser.id, 7);
+});
+
+test("approved volunteers without instructor permission cannot submit classes", async () => {
 });
 
 test("non-instructors cannot access instructor resources", async () => {

@@ -14,6 +14,9 @@ import ApplicationAccountGate, {
 import EmailVerification from "./components/Account/EmailVerification.jsx";
 
 import VolunteerDashboard from "./components/Volunteer/VolunteerDashboard.jsx";
+import VolunteerClassCreate from "./components/Volunteer/VolunteerClassCreate.jsx";
+import VolunteerClassList from "./components/Volunteer/VolunteerClassList.jsx";
+import VolunteerClassDetail from "./components/Volunteer/VolunteerClassDetail.jsx";
 import VolunteerProfile from "./components/Volunteer/VolunteerProfile.jsx";
 import InstructorProfile from "./components/Volunteer/InstructorProfile.jsx";
 import ClassesSignIn from "./components/Classes/ClassesSignIn.jsx";
@@ -115,6 +118,9 @@ const pages = {
     "/sign-up": Signup,
     "/verify-email": EmailVerification,
     "/volunteer": VolunteerDashboard,
+    "/volunteer/classes/new": VolunteerClassCreate,
+    "/volunteer/classes/upcoming": () => <VolunteerClassList period="upcoming" />,
+    "/volunteer/classes/previous": () => <VolunteerClassList period="past" />,
     "/volunteer/blog": VolunteerBlogPage,
     "/volunteer/profile": VolunteerProfile,
     "/instructor/profile": InstructorProfile,
@@ -149,6 +155,7 @@ const classEditMatch = path.match(/^\/admin\/classes\/(\d+)\/edit$/);
 // HOW-147: /admin/classes/12/roster
 const classRosterMatch = path.match(/^\/admin\/classes\/(\d+)(?:\/roster)?$/);
 const volunteerApplicationMatch = path.match(/^\/admin\/volunteers\/(\d+)$/);
+const volunteerClassMatch = path.match(/^\/volunteer\/classes\/(\d+)$/);
 const blogArticleMatch = path.match(/^\/blog\/([^/]+)$/);
 
 function ClassEditPage() {
@@ -163,6 +170,8 @@ function VolunteerApplicationReviewPage() {
     return <VolunteerApplicationReview applicationId={volunteerApplicationMatch[1]} />;
 }
 
+function VolunteerClassDetailPage() {
+    return <VolunteerClassDetail classId={volunteerClassMatch[1]} />;
 function BlogArticlePage() {
     return <BlogArticle publicId={blogArticleMatch[1]} />;
 }
@@ -175,6 +184,7 @@ const Page =
     (classEditMatch ? ClassEditPage :
      classRosterMatch ? ClassRosterPage :
      volunteerApplicationMatch ? VolunteerApplicationReviewPage :
+     volunteerClassMatch ? VolunteerClassDetailPage :
      blogArticleMatch ? BlogArticlePage :
      instructorSubmissionMatch ? InstructorSubmissionReviewPage :
      path.startsWith("/sign-in/") ? Login :

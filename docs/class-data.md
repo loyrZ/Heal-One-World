@@ -43,6 +43,10 @@ their names so existing code keeps working.
 | `POST /api/classes/admin` | Administrators | Creates a published session and returns it with its new `id` (201). |
 | `GET /api/classes/admin/:id` | Administrators | One class, or 404. |
 | `PUT /api/classes/admin/:id` | Administrators | Saves an edit and returns the updated class. |
+| `GET /api/classes/submissions` | Instructors | The caller's own submissions, including pending records. |
+| `POST /api/classes/submissions` | Instructors | Creates a pending submission owned by the verified application user (201). |
+| `GET /api/classes/instructor/dashboard` | Instructors | The caller's pending submissions, upcoming sessions, past sessions, and calculated totals. |
+| `GET /api/classes/instructor/:id` | Instructors | One creator-owned class, or 404. |
 | `GET /api/classes/admin/:id/roster` | Administrators | `{ class, attendees: [{ id, name, email, status, registeredAt }] }`, every registration for the class (HOW-148). |
 | `GET /api/classes/admin/:id/roster.csv` | Administrators | CSV download of active attendees only: Name, Email, Status (HOW-156). |
 | `POST /api/classes/admin/:id/cancel` | Administrators | Cancels the class and returns it. Repeating it returns the same canceled class (HOW-287). |
@@ -98,6 +102,10 @@ saved registrations.
 Instructors are stored as a name. Creating a session does not create instructor accounts or grant
 permissions.
 
+Instructor submissions require the MySQL `instructor` permission. The server assigns both the
+instructor display name and `creator_user_id` from the verified application user. The browser
+cannot choose a different owner or set the submission status.
+
 ### Saving an edit
 
 `PUT /api/classes/admin/:id` takes every field in the edit form (all fields above except `id`,
@@ -121,6 +129,9 @@ its location.
 | `/admin/classes` | `public/admin/classes/ClassList.jsx` | Search and filters. Shows a success message after a class is created. |
 | `/admin/classes/new` | `public/admin/classes/ClassCreate.jsx` | Create form. |
 | `/admin/classes/:id/edit` | `public/admin/classes/ClassEdit.jsx` | Edit form. |
+| `/volunteer/classes/upcoming` | `public/components/Volunteer/VolunteerClassList.jsx` | The instructor's upcoming published or cancelled sessions. |
+| `/volunteer/classes/previous` | `public/components/Volunteer/VolunteerClassList.jsx` | The instructor's past published or cancelled sessions. |
+| `/volunteer/classes/:id` | `public/components/Volunteer/VolunteerClassDetail.jsx` | Creator-owned class detail, including private meeting link. |
 | `/admin/classes/:id/roster` | `public/admin/classes/ClassRoster.jsx` | Roster, search, cancel class, remove attendee, print sign-in sheet, CSV export. `/admin/classes/:id` also opens this page. |
 | `/user-classes` | `public/components/Classes/UserClasses.jsx` | Saved registrations, class updates, cancellation, and access to eligible online meetings. |
 | `/calendar/Calendar.html` | `Calendar/` | Public calendar. Each class shows on its own date. |
