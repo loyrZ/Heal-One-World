@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Heal One World</title>
+  <link rel="icon" type="image/png" href="/images/logo.png">
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,6 +25,7 @@
 
   <script src="/js/header.js" defer></script>
   <script type="module" src="/js/home.js"></script>
+  <script type="module" src="/js/hero-poses.js"></script>
 </head>
 
 <body>
@@ -32,28 +34,37 @@
   <main class="home-page" id="main-content" tabindex="-1">
     <!-- Hero -->
     <section class="hero" aria-labelledby="hero-title">
-      <p class="hero-eyebrow">
-        Online &amp; in person · Los Angeles
-      </p>
+      <div class="hero-intro">
+        <div class="hero-poses" aria-hidden="true"></div>
 
-      <h1 id="hero-title">
-        Yoga, Reiki, and Tai Chi for everyone.
-      </h1>
+        <p class="hero-eyebrow">
+          Online &amp; in person · Los Angeles
+        </p>
 
-      <p class="hero-description">
-        Free and donation-based wellness classes at our
-        Los Angeles studio and online. Give what you can,
-        or nothing at all. No one is ever turned away.
-      </p>
+        <h1 id="hero-title">
+          Yoga, Reiki, and Tai Chi for everyone.
+        </h1>
 
-      <div class="hero-actions">
-        <a class="button button--primary" href="/classes/upcoming.html">
-          Find a class
-        </a>
-        <a class="button button--outline" href="/volunteer.html">
-          Volunteer with us
-        </a>
+        <p class="hero-description">
+          Free and donation-based wellness classes at our
+          Los Angeles studio and online. Give what you can,
+          or nothing at all. No one is ever turned away.
+        </p>
+
+        <div class="hero-actions">
+          <a class="button button--primary" href="/classes/upcoming.html">
+            Find a class
+          </a>
+          <a class="button button--outline" href="/volunteer.html">
+            Volunteer with us
+          </a>
+        </div>
+
+        <button class="hero-motion-toggle" type="button" hidden>
+          Pause background motion
+        </button>
       </div>
+
       <section class="calendar-preview" aria-labelledby="calendar-title">
         <h2 id="calendar-title">Community calendar</h2>
         <iframe
@@ -297,7 +308,7 @@
           Online donations are coming soon.
           This preview does not collect payments.
         </p>
-        <a class="button" href="/donate.html">
+        <a class="button" href="/donate">
           Donation information
         </a>
       </div>

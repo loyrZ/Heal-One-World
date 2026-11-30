@@ -26,14 +26,20 @@ app.use("/", require("./routes/index"));
 app.use("/signup", require("./routes/signup"));
 app.use("/announcements", require("./routes/announcements"));
 app.use("/api/account", require("./routes/account"));
+app.use("/api/blog-posts", require("./routes/blog-posts"));
 app.use("/api/volunteer/application", require("./routes/volunteer-applications"));
 app.use("/api/volunteer", require("./routes/volunteer"));
+app.use("/api/contact-submissions", require("./routes/contact-submissions"));
 app.use(
     "/api/volunteer-applications",
     require("./routes/volunteer-applications")
 );
 app.use("/api/classes", require("./routes/classes"));
 app.use("/api/class-registrations", require("./routes/class-registrations"));
+app.use("/api/my-registrations", require("./routes/my-registrations"));
+app.use("/api", (_req, res) => {
+    res.status(404).json({ error: "API route not found." });
+});
 // Add new route files here, e.g. app.use("/classes", require("./routes/classes"));
 
 // Load the shared React account menu on static public pages.

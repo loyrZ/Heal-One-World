@@ -24,6 +24,9 @@ Code: `services/classes.js` (queries, validation, admin/public views) and `route
 | `status` | `status` | `pending` (awaiting approval) or `published`. **Admin only.** |
 | `registrationCount` | `class_registrations` | Active registrations; zero is a known value. **Admin only.** |
 | `availableSeats` | computed | `capacity - active registrations`, or `null` when capacity is unavailable. **Public only.** |
+| `status` | `status` | `pending` (awaiting approval), `published`, or `canceled` (HOW-287). **Admin only.** |
+| `canceled` | `status` | Public only: `true` when the class was canceled. Replaces `status` so `pending` never leaks (HOW-288). |
+| `registrationCount` | none | Active registrations, or `null` when unavailable. **Admin only.** |
 
 Dates and times are local wall-clock times in the class's `time_zone`, not UTC.
 They are stored as `DATETIME` and returned as plain strings, so the server's own
@@ -48,6 +51,11 @@ their names so existing code keeps working.
 | `POST /api/class-registrations/:id/cancel` | Owning signed-in application user | Cancels that registration. Repeat requests do not release an additional seat. |
 | `POST /api/class-registrations/:id/restore` | Owning signed-in application user | Restores a canceled registration if a seat remains. |
 | `GET /api/class-registrations/admin/class/:classId` | Administrators | Class roster, including canceled registrations and authorized private details. |
+| `GET /api/classes/admin/:id/roster` | Administrators | `{ class, attendees: [{ id, name, email, status, registeredAt }] }`, every registration for the class (HOW-148). |
+| `GET /api/classes/admin/:id/roster.csv` | Administrators | CSV download of active attendees only: Name, Email, Status (HOW-156). |
+| `POST /api/classes/admin/:id/cancel` | Administrators | Cancels the class and returns it. Repeating it returns the same canceled class (HOW-287). |
+| `POST /api/classes/admin/:id/registrations/:registrationId/remove` | Administrators | Marks one active registration `removed` and returns `{ registration, registrationCount }`. 409 if it's no longer active (HOW-567). |
+| `GET /api/my-registrations` | Signed-in users | The caller's own `[{ classId, status, classCanceled }]`, so My Classes can show removals and canceled classes (HOW-568, HOW-288). Route file: `routes/my-registrations.js`. |
 
 Admin endpoints use `requireRole("administrator")` from `middleware/auth.js` (HOW-532):
 signed out gets 401, signed in without admin permission gets 403. Responses are sent with
@@ -55,6 +63,31 @@ signed out gets 401, signed in without admin permission gets 403. Responses are 
 
 Public responses never include `meetingLink`, admin class `status`, `registrationCount`, attendee identity, phone, or accessibility notes.
 Pending classes are never returned publicly.
+Public responses never include `meetingLink`, `status`, `registrationCount`, or attendee data.
+Pending classes are never returned publicly. Canceled classes are, with `canceled: true`, so
+existing class links still open and can show that the session was canceled.
+`public/js/class-schedule.js` turns that into `status: "Cancelled"`, which the calendar already
+hides. The upcoming list leaves canceled classes out, and `ClassPage.html` shows a canceled notice
+with "See other classes" in place of Register.
+
+### Canceling a class
+
+`POST /api/classes/admin/:id/cancel` locks the class row, sets `status` to `canceled`, and saves
+`canceled_at` and `canceled_by_fk`. The class and its registrations are never deleted, and no
+emails are sent (that's HOW-235). Registration code should call
+`isClassOpenForRegistration(id, connection)` from `services/classes.js` inside its own transaction,
+before saving a registration. It takes the same row lock, so nobody can register after a cancel commits.
+
+### Roster and removing attendees
+
+`services/class-roster.js` reads HOW-228's `class_registrations` table (`id_pk`, `class_id`,
+`user_id`, `status`, `registered_at`, `cancelled_at`). The names are kept in one `REGISTRATIONS`
+block at the top of that file.
+
+That table's `status` is only `registered` or `cancelled`. An admin removal sets it to `cancelled`
+and writes a `class_registration_history` row with the admin and the time. The roster shows
+`registered` as `active`, a `cancelled` row with a history row as `removed`, and any other
+`cancelled` row as `canceled` (the person cancelled it themselves).
 
 The private meeting endpoint requires a valid signed-in application account and a `registered`
 record for the requested class. Canceled registrations, changed class IDs, in-person classes,
@@ -95,6 +128,7 @@ its location.
 | `/admin/classes/:id` | `public/admin/classes/ClassRoster.jsx` | Admin class detail and roster. |
 | `/admin/classes/:id/edit` | `public/admin/classes/ClassEdit.jsx` | Edit form. |
 | `/user-classes` | `public/components/Classes/UserClasses.jsx` | Authenticated attendee registrations and cancellation. |
+| `/admin/classes/:id/roster` | `public/admin/classes/ClassRoster.jsx` | Roster, search, cancel class, remove attendee, print sign-in sheet, CSV export. Figma "Admin / Class Roster". |
 | `/calendar/Calendar.html` | `Calendar/` | Public calendar. Each class shows on its own date. |
 | `/classes/upcoming.html` | `Upcoming Classes Practice/Header & Section.html` | Public list of upcoming classes. |
 | `/classes/ClassPage.html?id=12` | `Upcoming Classes Practice/ClassPage.html` | Public class details. |
@@ -124,7 +158,14 @@ migration adds the separate persistent registration table. Until migration 003 i
 classes can display their configured capacity as available seats, but creating, viewing, or cancelling
 registrations returns `503 registration_storage_unavailable`; no registration is saved.
 
+`migrations/003_class_cancel_and_removal_history.sql` adds the `canceled` status, `canceled_at`,
+`canceled_by_fk`, and the `class_registration_history` table. Run it only after HOW-228's
+registrations table exists. Its rollback steps are at the top of the file.
+
 ## Tests
 
 `npm test` runs the class, registration, authentication, and UI-helper test files. They use
 in-memory database doubles and never touch the shared Railway database.
+`npm test` runs `tests/classes.test.js`, `tests/admin-class-filters.test.js`, and
+`tests/class-roster.test.js` (roster, CSV export, cancel, remove). These use in-memory records and
+never touch the shared Railway database.

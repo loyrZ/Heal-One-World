@@ -9,6 +9,7 @@ const NAV_LINKS = [
     { label: "Dashboard", href: "/admin/dashboard" },
     { label: "Classes & Events", href: "/admin/classes" },
     { label: "Announcements", href: "/admin/announcements" },
+    { label: "Blog", href: "/admin/blog" },
     { label: "Volunteers", href: "/admin/volunteers" },
     { label: "Donations", href: "/admin/donations" },
     { label: "Users / Staff", href: "/admin/viewusers" },

@@ -97,58 +97,66 @@ export default function AccountDashboard() {
                 </aside>
 
                 <main className="account-content" id="main-content" tabIndex={-1}>
-                    <section className="account-welcome">
-                        <p className="account-content__eyebrow">
-                            Standard user dashboard
-                        </p>
-
-                        <h1>Welcome, {displayName}</h1>
-
-                        <p>
-                            Manage your Heal One World account and participation.
-                        </p>
-                    </section>
-
-                    <section
-                        className="account-identity"
-                        aria-labelledby="identity-heading"
-                    >
-                        <div>
-                            <p className="account-content__eyebrow">
-                                Signed-in identity
-                            </p>
-
-                            <h2 id="identity-heading">{displayName}</h2>
-                            <p>{email}</p>
-                        </div>
-
-                        <a
-                            className="account-button"
-                            href="/account/settings"
-                        >
-                            Account settings
-                        </a>
-                    </section>
-
-                    <section
-                        className="account-empty-state"
-                        aria-labelledby="activity-heading"
-                    >
-                        <p className="account-content__eyebrow">
-                            Participation
-                        </p>
-
-                        <h2 id="activity-heading">
-                            Your activity will appear here
-                        </h2>
-
-                        <p>
-                            Registration history and donation history are not
-                            available yet.
-                        </p>
-                    </section>
+                    <DashboardOverview displayName={displayName} email={email} />
                 </main>
             </div>
         </div>
+    );
+}
+
+function DashboardOverview({ displayName, email }) {
+    return (
+        <>
+            <section className="account-welcome">
+                <p className="account-content__eyebrow">
+                    Standard user dashboard
+                </p>
+
+                <h1>Welcome, {displayName}</h1>
+
+                <p>
+                    Manage your Heal One World account and participation.
+                </p>
+            </section>
+
+            <section
+                className="account-identity"
+                aria-labelledby="identity-heading"
+            >
+                <div>
+                    <p className="account-content__eyebrow">
+                        Signed-in identity
+                    </p>
+
+                    <h2 id="identity-heading">{displayName}</h2>
+                    <p>{email}</p>
+                </div>
+
+                <a
+                    className="account-button"
+                    href="/account/settings"
+                >
+                    Account settings
+                </a>
+            </section>
+
+            <section
+                className="account-empty-state"
+                aria-labelledby="activity-heading"
+            >
+                <p className="account-content__eyebrow">
+                    Participation
+                </p>
+
+                <h2 id="activity-heading">
+                    Your activity will appear here
+                </h2>
+
+                <p>
+                    Registration history and donation history are not
+                    available yet.
+                </p>
+            </section>
+        </>
     );
 }

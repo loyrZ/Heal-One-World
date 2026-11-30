@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth, useClerk } from "@clerk/react";
+import { useAuth, useClerk, useUser } from "@clerk/react";
 import "./UserClasses.css";
 
 function formatClassDate(date) {
@@ -34,6 +35,11 @@ function UserClasses() {
         }
     }
 
+    // HOW-568 / HOW-288: saved changes from the database (admin removals and
+    // canceled classes), keyed by class ID. The list itself still comes from
+    // getRegistrations below.
+    const [savedChanges, setSavedChanges] = useState({ status: "loading", byClass: new Map() });
+
     useEffect(() => {
         if (isLoaded && !isSignedIn) {
             window.location.replace("/classes/sign-in");
@@ -44,6 +50,35 @@ function UserClasses() {
     async function cancelRegistration(registration) {
         if (!window.confirm(`Cancel your registration for ${registration.class.title}?`)) return;
         setCancellingId(registration.id);
+    useEffect(() => {
+        if (!isLoaded || !isSignedIn) return;
+
+        let cancelled = false;
+
+        fetch("/api/my-registrations", { headers: { Accept: "application/json" } })
+            .then((res) => {
+                if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+                return res.json();
+            })
+            .then((rows) => {
+                if (cancelled) return;
+                setSavedChanges({
+                    status: "ready",
+                    byClass: new Map(rows.map((row) => [row.classId, row])),
+                });
+            })
+            .catch(() => {
+                if (!cancelled) setSavedChanges({ status: "error", byClass: new Map() });
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [isLoaded, isSignedIn]);
+
+    if (!isLoaded) {
+        return <p role="status">Loading your classes…</p>;
+    }
 
         try {
             const response = await fetch(`/api/class-registrations/${registration.id}/cancel`, {
@@ -111,9 +146,19 @@ function UserClasses() {
 
                 {load.error && <p className="user-classes__error" role="alert">{load.error}</p>}
                 {load.status === "loading" ? <p role="status">Loading registrations…</p> : load.registrations.length ? (
+                {savedChanges.status === "error" && (
+                    <p role="status" className="user-classes__notice">
+                        We couldn't check for class changes right now. Refresh to try again.
+                    </p>
+                )}
+
+                {registrationError ? (
+                    <p role="alert">{registrationError}</p>
+                ) : registrations.length ? (
                     <div className="user-classes__list">
                         {load.registrations.map((registration) => {
                             const classItem = registration.class;
+                            const saved = savedChanges.byClass.get(Number(classItem.id));
                             return (
                                 <article
                                     className="user-classes__card"
@@ -138,6 +183,28 @@ function UserClasses() {
                                                 {cancellingId === registration.id ? "Canceling…" : "Cancel registration"}
                                             </button>
                                         </div>
+                                    <h2>{classItem.name || "Class"}</h2>
+                                    <p>
+                                        {formatClassDate(classItem.date)}
+                                        {classItem.startTime &&
+                                            ` · ${classItem.startTime}`}
+                                        {classItem.endTime &&
+                                            `–${classItem.endTime}`}
+                                    </p>
+                                    <p>
+                                        {classItem.mode || ""}
+                                        {classItem.location &&
+                                            ` · ${classItem.location}`}
+                                    </p>
+                                    {saved?.classCanceled && (
+                                        <p className="user-classes__notice">
+                                            This class was canceled.
+                                        </p>
+                                    )}
+                                    {saved?.status === "removed" && (
+                                        <p className="user-classes__notice">
+                                            An organizer removed you from this class.
+                                        </p>
                                     )}
                                 </article>
                             );
