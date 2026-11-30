@@ -21,6 +21,7 @@ function UserClasses() {
     const [load, setLoad] = useState({ status: "loading", registrations: [], error: "" });
     const [cancellingId, setCancellingId] = useState(null);
     const [openingMeetingId, setOpeningMeetingId] = useState(null);
+    const [savedChanges, setSavedChanges] = useState({ status: "loading", byClass: new Map() });
 
     async function loadRegistrations() {
         setLoad((current) => ({ ...current, status: "loading", error: "" }));
@@ -39,6 +40,37 @@ function UserClasses() {
             window.location.replace("/classes/sign-in");
         }
         if (isLoaded && isSignedIn) loadRegistrations();
+    }, [isLoaded, isSignedIn]);
+
+    useEffect(() => {
+        if (!isLoaded || !isSignedIn) return;
+
+        const controller = new AbortController();
+
+        async function loadSavedChanges() {
+            try {
+                const response = await fetch("/api/my-registrations", {
+                    headers: { Accept: "application/json" },
+                    signal: controller.signal,
+                });
+                if (!response.ok) throw new Error("Class changes could not be loaded.");
+
+                const rows = await response.json();
+                if (!controller.signal.aborted) {
+                    setSavedChanges({
+                        status: "ready",
+                        byClass: new Map(rows.map((row) => [row.classId, row])),
+                    });
+                }
+            } catch {
+                if (!controller.signal.aborted) {
+                    setSavedChanges({ status: "error", byClass: new Map() });
+                }
+            }
+        }
+
+        loadSavedChanges();
+        return () => controller.abort();
     }, [isLoaded, isSignedIn]);
 
     async function cancelRegistration(registration) {
@@ -109,11 +141,22 @@ function UserClasses() {
                     View and manage your saved registrations.
                 </p>
 
+                {savedChanges.status === "error" && (
+                    <p role="status" className="user-classes__notice">
+                        We couldn't check for class changes right now. Refresh to try again.
+                    </p>
+                )}
                 {load.error && <p className="user-classes__error" role="alert">{load.error}</p>}
                 {load.status === "loading" ? <p role="status">Loading registrations…</p> : load.registrations.length ? (
                     <div className="user-classes__list">
                         {load.registrations.map((registration) => {
                             const classItem = registration.class;
+                            const saved = savedChanges.byClass.get(registration.classId);
+                            const isRemoved = saved?.status === "removed";
+                            const canManage = registration.status === "registered" &&
+                                savedChanges.status !== "loading" &&
+                                !saved?.classCanceled && !isRemoved && saved?.status !== "canceled";
+
                             return (
                                 <article
                                     className="user-classes__card"
@@ -123,11 +166,20 @@ function UserClasses() {
                                         <h2>{classItem.title}</h2>
                                         <p>{formatClassDate(classItem.date)} · {classItem.startTime}–{classItem.endTime}</p>
                                         <p>{classItem.location || classItem.format}</p>
-                                        <p className={`user-classes__status user-classes__status--${registration.status}`}>
-                                            {registration.status === "cancelled" ? "Canceled" : "Registered"}
-                                        </p>
+                                        {isRemoved ? (
+                                            <p className="user-classes__notice">
+                                                An organizer removed you from this class.
+                                            </p>
+                                        ) : (
+                                            <p className={`user-classes__status user-classes__status--${registration.status}`}>
+                                                {registration.status === "cancelled" ? "Canceled" : "Registered"}
+                                            </p>
+                                        )}
+                                        {saved?.classCanceled && (
+                                            <p className="user-classes__notice">This class was canceled.</p>
+                                        )}
                                     </div>
-                                    {registration.status === "registered" && (
+                                    {canManage && (
                                         <div className="user-classes__actions">
                                             {(["virtual", "hybrid"].includes(classItem.format)) && (
                                                 <button type="button" disabled={openingMeetingId === registration.id} onClick={() => openMeeting(registration)}>

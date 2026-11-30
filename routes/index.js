@@ -26,6 +26,11 @@ router.get("/health", async (req, res) => {
   }
 });
 
+// Support browser favicon requests from standalone pages.
+router.get("/favicon.ico", (_req, res) => {
+  res.sendFile(path.join(publicDirectory, "images", "logo.png"));
+});
+
 // Preserve the homepage route added by the team.
 router.get(["/", "/home", "/home.html"], (req, res) => {
   res.sendFile(path.join(publicDirectory, "home.html"));
@@ -42,13 +47,18 @@ router.get("/about.html", (req, res) => {
   res.redirect("/about");
 });
 
-// Temporary destinations for unfinished pages.
+router.get("/donate.html", (req, res) => {
+  res.redirect("/donate");
+});
+
+router.get("/blog.html", (req, res) => {
+  res.redirect("/blog");
+});
+
 const placeholderRoutes = [
   "/programs.html",
   "/volunteer.html",
-  "/rent.html",
-  "/blog.html",
-  "/donate.html"
+  "/rent.html"
 ];
 
 router.get(placeholderRoutes, (req, res) => {

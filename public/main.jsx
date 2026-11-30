@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { ClerkProvider } from "@clerk/react";
 
@@ -8,7 +8,9 @@ import Signup from "./components/Login/Signup.jsx";
 
 import AccountDashboard from "./components/Account/AccountDashboard.jsx";
 import AccountSettings from "./components/Account/AccountSettings.jsx";
-import ApplicationAccountGate from "./components/Account/ApplicationAccountGate.jsx";
+import ApplicationAccountGate, {
+    useApplicationPermissions
+} from "./components/Account/ApplicationAccountGate.jsx";
 import EmailVerification from "./components/Account/EmailVerification.jsx";
 
 import VolunteerDashboard from "./components/Volunteer/VolunteerDashboard.jsx";
@@ -18,6 +20,7 @@ import UserClasses from "./components/Classes/UserClasses.jsx";
 
 import ViewUsers from "./admin/viewusers/ViewUsers.jsx";
 import Dashboard from "./admin/dashboard/Dashboard.jsx";
+import AdminBlogPosts from "./admin/blog/AdminBlogPosts.jsx";
 import Announcements from "./admin/announcements/admin-announcements.jsx";
 import ClassList from "./admin/classes/ClassList.jsx";
 import ClassEdit from "./admin/classes/ClassEdit.jsx";
@@ -27,49 +30,117 @@ import VolunteerApplication from "./components/Volunteer/VolunteerApplication.js
 import VolunteerApplicationList from "./admin/volunteers/VolunteerApplicationList.jsx";
 import VolunteerApplicationReview from "./admin/volunteers/VolunteerApplicationReview.jsx";
 
+import BlogArticle from "./components/Blog/BlogArticle.jsx";
+import PublicBlog from "./components/Blog/PublicBlog.jsx";
 import PublicAnnouncements from "./PublicAnnouncements/public_announcements.jsx";
 import AboutUs from "./AboutUsPage/AboutUs.jsx";
+import Contact from "./ContactPage/Contact.jsx";
+import Donate from "./DonatePage/Donate.jsx";
 import PublicHeader from "./components/Header/PublicHeader.jsx";
 import Footer from "./components/Footer/Footer.jsx";
 
-import "./css/theme.css";
 import "./css/layout.css";
+import "./css/theme.css";
 import "./css/components.css";
+import "./css/not-found.css";
+
+function dashboardDestination(permissions) {
+    if (permissions?.administrator === true) return "/admin/dashboard";
+    if (permissions?.approvedVolunteer === true || permissions?.instructor === true) return "/volunteer";
+    return "/account";
+}
+
+function DashboardLanding() {
+    const permissions = useApplicationPermissions();
+    const destination = dashboardDestination(permissions);
+
+    useEffect(() => {
+        if (path !== destination) window.location.replace(destination);
+    }, [destination]);
+
+    if (path === destination) return <AccountDashboard />;
+
+    return <main className="container"><p role="status">Opening your dashboard…</p></main>;
+}
+
+function AdminDashboardPage() {
+    const permissions = useApplicationPermissions();
+    if (permissions?.administrator === true) return <Dashboard />;
+
+    return (
+        <main className="container">
+            <p>Administrator access is required.</p>
+            <a href="/dashboard">Back to your dashboard</a>
+        </main>
+    );
+}
+
+function VolunteerBlogPage() {
+    return <VolunteerDashboard showBlogPosts />;
+}
+
+const accountPaths = [
+    "/dashboard",
+    "/account",
+    "/account/settings",
+    "/admin/dashboard",
+    "/admin/blog",
+    "/volunteer",
+    "/volunteer/blog"
+];
 
 const pages = {
     "/login": Login,
     "/sign-in": Login,
     "/sign-in/sso-callback": ClerkCallback,
     "/sso-callback": ClerkCallback,
-    "/account": AccountDashboard,
+    "/dashboard": DashboardLanding,
+    "/account": DashboardLanding,
     "/account/settings": AccountSettings,
     "/admin/viewusers": ViewUsers,
-    "/admin/dashboard": Dashboard,
+    "/admin/dashboard": AdminDashboardPage,
+    "/admin/blog": AdminBlogPosts,
     "/admin/announcements": Announcements,
     "/admin/classes": ClassList,
     "/admin/classes/new": ClassCreate,
     "/admin/volunteers": VolunteerApplicationList,
     "/PublicAnnouncements": PublicAnnouncements,
+    "/blog": PublicBlog,
     "/sign-up": Signup,
     "/verify-email": EmailVerification,
     "/volunteer": VolunteerDashboard,
+    "/volunteer/blog": VolunteerBlogPage,
     "/volunteer/profile": VolunteerProfile,
     "/volunteer/apply": VolunteerApplication,
     "/classes/sign-in": ClassesSignIn,
     "/user-classes": UserClasses,
-    "/about": AboutUs
+    "/about": AboutUs,
+    "/contact": Contact,
+    "/donate": Donate
 };
 
 function NotFound() {
-    return <p>Page not found.</p>;
+    return (
+        <main className="not-found container" aria-labelledby="not-found-title">
+            <p className="not-found__code">404</p>
+            <h1 id="not-found-title">Page not found</h1>
+            <p>The page you’re looking for may have moved or no longer exists.</p>
+            <div className="not-found__actions">
+                <a className="button button--primary" href="/">Back to home</a>
+                <a className="button button--outline" href="/classes">Browse classes</a>
+            </div>
+        </main>
+    );
 }
 
 const path = window.location.pathname.replace(/\/+$/, "") || "/";
 
 // This route includes the class ID, for example /admin/classes/12/edit.
 const classEditMatch = path.match(/^\/admin\/classes\/(\d+)\/edit$/);
-const classRosterMatch = path.match(/^\/admin\/classes\/(\d+)$/);
+// HOW-147: /admin/classes/12/roster
+const classRosterMatch = path.match(/^\/admin\/classes\/(\d+)(?:\/roster)?$/);
 const volunteerApplicationMatch = path.match(/^\/admin\/volunteers\/(\d+)$/);
+const blogArticleMatch = path.match(/^\/blog\/([^/]+)$/);
 
 function ClassEditPage() {
     return <ClassEdit classId={classEditMatch[1]} />;
@@ -83,11 +154,16 @@ function VolunteerApplicationReviewPage() {
     return <VolunteerApplicationReview applicationId={volunteerApplicationMatch[1]} />;
 }
 
+function BlogArticlePage() {
+    return <BlogArticle publicId={blogArticleMatch[1]} />;
+}
+
 const Page =
     pages[path] ||
     (classEditMatch ? ClassEditPage :
      classRosterMatch ? ClassRosterPage :
      volunteerApplicationMatch ? VolunteerApplicationReviewPage :
+     blogArticleMatch ? BlogArticlePage :
      path.startsWith("/sign-in/") ? Login :
      path.startsWith("/sign-up/") ? Signup :
      NotFound);
@@ -96,8 +172,11 @@ const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
 const usesPublicHeader = [
     "/about",
-    "/PublicAnnouncements"
-].includes(path);
+    "/PublicAnnouncements",
+    "/contact",
+    "/donate",
+    "/blog"
+].includes(path) || Boolean(blogArticleMatch);
 
 createRoot(document.getElementById("root")).render(
     <StrictMode>
@@ -105,7 +184,7 @@ createRoot(document.getElementById("root")).render(
             <ClerkProvider publishableKey={publishableKey}>
                 {usesPublicHeader && <PublicHeader />}
 
-                {path === "/account" || path === "/account/settings" ? (
+                {accountPaths.includes(path) ? (
                     <ApplicationAccountGate>
                         <Page />
                     </ApplicationAccountGate>

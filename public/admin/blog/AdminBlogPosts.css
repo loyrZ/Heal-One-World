@@ -1,0 +1,116 @@
+.admin-blog__workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 24px;
+    align-items: start;
+    margin-top: 24px;
+}
+
+.admin-blog__card {
+    min-width: 0;
+    padding: clamp(16px, 3vw, 24px);
+    border: 1px solid #dce3e6;
+    border-radius: 12px;
+    background: var(--color-white);
+    overflow-wrap: anywhere;
+}
+
+.admin-blog__queue {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.admin-blog__post {
+    display: grid;
+    gap: 4px;
+    width: 100%;
+    min-height: 44px;
+    padding: 12px;
+    border: 1px solid #dce3e6;
+    border-radius: 8px;
+    background: var(--color-white);
+    color: var(--color-navy);
+    font: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.admin-blog__post:hover,
+.admin-blog__post[aria-pressed="true"] {
+    border-color: var(--color-blue);
+    background: var(--color-background);
+}
+
+.admin-blog__status,
+.admin-blog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+}
+
+.admin-blog__actions {
+    margin-block: 16px;
+}
+
+.admin-blog__metadata {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+    gap: 12px;
+}
+
+.admin-blog__metadata dt,
+.admin-blog__form label {
+    font-weight: 700;
+}
+
+.admin-blog__metadata dd {
+    margin: 0;
+}
+
+.admin-blog__card .public-blog__cover {
+    max-width: 420px;
+    margin-block: 16px;
+    border-radius: 8px;
+}
+
+.admin-blog__text {
+    white-space: pre-wrap;
+}
+
+.admin-blog__form textarea {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-blue);
+    border-radius: 8px;
+    font: inherit;
+    resize: vertical;
+}
+
+.admin-blog .button:disabled,
+.admin-blog__post:disabled {
+    opacity: 0.55;
+    box-shadow: none;
+    cursor: default;
+}
+
+.admin-blog .admin-confirm {
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+.admin-blog__error {
+    color: #9e2828;
+}
+
+@media (max-width: 1100px) {
+    .admin-blog__workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
