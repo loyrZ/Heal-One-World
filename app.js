@@ -35,7 +35,6 @@ app.use(
     require("./routes/volunteer-applications")
 );
 app.use("/api/classes", require("./routes/classes"));
-app.use("/api/class-registrations", require("./routes/class-registrations"));
 app.use("/api/my-registrations", require("./routes/my-registrations"));
 app.use("/api", (_req, res) => {
     res.status(404).json({ error: "API route not found." });

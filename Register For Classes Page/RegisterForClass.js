@@ -10,6 +10,23 @@ let selectedClass = null;
 classLink.addEventListener("click", (event) => {
   event.preventDefault();
 
+  const enteredEmail = document
+    .querySelector("#email")
+    .value
+    .trim()
+    .toLowerCase();
+  let latestRegistrationEmail = "";
+  try {
+    const latestRegistration = JSON.parse(
+      localStorage.getItem("latestRegistration") || "null"
+    );
+    if (typeof latestRegistration?.email === "string") {
+      latestRegistrationEmail = latestRegistration.email.trim().toLowerCase();
+    }
+  } catch (error) {
+    console.error("Could not read the latest registration:", error);
+  }
+
   fetch("/api/account", {
     headers: {
       Accept: "application/json"
@@ -33,10 +50,20 @@ classLink.addEventListener("click", (event) => {
     })
     .then((account) => {
       if (!account) {
-        window.location.href = new URL("SignInPage.html", window.location.href).href;
+        const signInUrl = new URL("SignInPage.html", window.location.href);
+        const email = enteredEmail || latestRegistrationEmail;
+        if (email) {
+          signInUrl.searchParams.set("email", email);
+        }
+        window.location.href = signInUrl.href;
         return;
       }
 
+      const activeUserEmail =
+        enteredEmail ||
+        latestRegistrationEmail ||
+        account.email.trim().toLowerCase();
+      localStorage.setItem("healOneWorldActiveUser", activeUserEmail);
       window.location.href = new URL("User's Classes.html", window.location.href).href;
     })
     .catch((error) => {
@@ -59,8 +86,21 @@ function formatDate(dateString) {
   });
 }
 
+function getRegistrations() {
+  return JSON.parse(
+    localStorage.getItem("registrations") || "[]"
+  );
+}
+
 function getAvailableSeats() {
-  return selectedClass.availableSeats;
+  const seatCounts = JSON.parse(
+    localStorage.getItem("seatCounts") || "{}"
+  );
+
+  return (
+    seatCounts[classId] ??
+    selectedClass.capacity
+  );
 }
 
 async function loadClass() {
@@ -160,36 +200,80 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
+  const registrations = getRegistrations();
+
+  const alreadyRegistered = registrations.some(
+    (registration) => {
+      return (
+        registration.class &&
+        Number(registration.class.id) === Number(classId) &&
+        registration.email &&
+        registration.email.toLowerCase() === email
+      );
+    }
+  );
+
+  if (alreadyRegistered) {
+    showError(
+      "You have already registered for this class."
+    );
+
+    return;
+  }
+
   const submitButton = form.querySelector(
     "button[type='submit']"
   );
   submitButton.disabled = true;
   const availableSeats = getAvailableSeats();
 
-  if (availableSeats !== null && availableSeats <= 0) {
+  if (availableSeats <= 0) {
     showError("This class is currently full.");
     submitButton.disabled = false;
     submitButton.textContent = "Confirm Registration";
     return;
   }
 
+  const registration = {
+    class: selectedClass,
+    accountEmail: email,
+    firstName: firstName,
+    lastName: lastName,
+    email: email,
+    phone: phoneDigits,
+    accessibility: accessibility,
+    status: "active",
+    registeredAt: new Date().toISOString(),
+    seatReleased: false
+  };
+
   submitButton.textContent = "Registering...";
 
   try {
-    const response = await fetch(`/api/class-registrations/class/${classId}`, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ phone: phoneDigits, accessibilityNotes: accessibility })
-    });
-    const savedRegistration = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(savedRegistration.error || "Registration could not be saved. Please try again.");
-    }
+    registrations.push(registration);
 
-    let emailNotificationStatus = "pending";
+    localStorage.setItem(
+      "registrations",
+      JSON.stringify(registrations)
+    );
+
+    const seatCounts = JSON.parse(
+      localStorage.getItem("seatCounts") || "{}"
+    );
+
+    seatCounts[classId] = availableSeats - 1;
+
+    localStorage.setItem(
+      "seatCounts",
+      JSON.stringify(seatCounts)
+    );
+
+    localStorage.setItem(
+      "latestRegistration",
+      JSON.stringify(registration)
+    );
+
+    registration.emailNotificationStatus = "pending";
     try {
       await window.sendClassNotification({
         to: email,
@@ -203,22 +287,28 @@ form.addEventListener("submit", async (event) => {
         classLocation:
           selectedClass.location || "Online"
       });
-      emailNotificationStatus = "sent";
+      registration.emailNotificationStatus = "sent";
     } catch (emailError) {
-      emailNotificationStatus = "failed";
+      registration.emailNotificationStatus = "failed";
       console.error(
         "Registration email failed:",
         emailError
       );
     }
 
-    const confirmationUrl = new URL("/register/RegisteredPage.html", window.location.origin);
-    confirmationUrl.searchParams.set("registration", savedRegistration.id);
-    confirmationUrl.searchParams.set("emailStatus", emailNotificationStatus);
-    window.location.href = confirmationUrl.href;
+    localStorage.setItem(
+      "registrations",
+      JSON.stringify(registrations)
+    );
+    localStorage.setItem(
+      "latestRegistration",
+      JSON.stringify(registration)
+    );
+
+    window.location.href = "/register/RegisteredPage.html";
   } catch (error) {
     showError(
-      error.message || "Registration could not be saved. Please try again."
+      "Registration could not be saved. Please try again."
     );
 
     submitButton.disabled = false;
