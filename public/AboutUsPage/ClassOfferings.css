@@ -3,15 +3,26 @@
 .offerings-intro { margin: 0 0 16px; }
 .offerings-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    align-items: start;
     gap: 24px;
     margin: 0;
     padding: 0;
     list-style: none;
 }
-.offerings-card { padding: 24px; background: var(--color-white); border: 1px solid #dde2e5; border-radius: 12px; }
+.offerings-card { min-width: 0; overflow-wrap: anywhere; scroll-margin-top: 24px; padding: 24px; background: var(--color-white); border: 1px solid #dde2e5; border-radius: 12px; }
+.offerings-card:target { border-color: var(--color-blue); box-shadow: 0 0 0 2px var(--color-blue); }
 .offerings-card h3 { margin: 0 0 8px; font-size: 1.5rem; }
 .offerings-card p { margin: 0 0 12px; }
 .offerings-meta { font-size: 14px; }
 .offerings-image { display: block; width: 100%; height: 160px; margin-bottom: 16px; border-radius: 8px; object-fit: cover; }
+.offerings-image--placeholder {
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: var(--color-background);
+    color: var(--color-navy);
+    font-weight: 600;
+    text-align: center;
+}
 .offerings-empty { padding: 16px; border: 1px dashed #c9d1d5; border-radius: 8px; }
