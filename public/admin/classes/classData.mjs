@@ -66,8 +66,10 @@ export function formatTime(time) {
 }
 
 export function registrationLabel(item) {
-    const capacity = item.capacity ?? "—";
-    return `${item.registrationCount ?? 0}/${capacity}`;
+    if (item.registrationCount === null || item.registrationCount === undefined) {
+        return "Registrations unavailable";
+    }
+    return `${item.registrationCount} registered`;
 }
 
 // Edit-form values are all strings, matching what the inputs hold.
