@@ -165,7 +165,7 @@ stub("conf/database", {
 stub("services/class-registrations", {
   async getRegistrationCounts(classIds) {
     registrationLookups.push(classIds);
-    return registrationCounts;
+    return new Map(classIds.map((id) => [id, registrationCounts.get(id) ?? 0]));
   }
 });
 
