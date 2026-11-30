@@ -50,6 +50,15 @@ function ClassRow({ item, isNew }) {
             <span className={`admin-classes__status admin-classes__status--${item.status}`}>
                 {STATUS_LABELS[item.status] ?? item.status}
             </span>
+            <span className="admin-classes__actions">
+                <a
+                    className="admin-classes__view"
+                    href={`/admin/classes/${item.id}`}
+                    aria-label={`View ${item.title}`}
+                >
+                    View class
+                </a>
+
             {/* HOW-147: Roster shares the last grid cell with Edit so the row keeps its 6 columns */}
             <span className="admin-classes__actions">
                 <a
