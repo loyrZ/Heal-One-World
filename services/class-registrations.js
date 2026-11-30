@@ -80,13 +80,8 @@ async function getRegistrationCounts(classIds, connection) {
     rows.forEach((row) => counts.set(row.class_id, Number(row.registration_count)));
     return counts;
   } catch (error) {
-    /*
-     * Existing databases do not have the new table until the reviewed migration
-     * is applied. They have no persisted registrations yet, so retain the zero
-     * values initialized above for existing published classes.
-     */
     if (error.code === "ER_NO_SUCH_TABLE" || error.errno === 1146) {
-      return counts;
+      return new Map();
     }
     throw error;
   }
