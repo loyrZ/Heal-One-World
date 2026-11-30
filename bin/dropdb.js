@@ -18,10 +18,12 @@ async function getConnection() {
         connection = await getConnection();
 
         await connection.query(`USE \`${process.env.DB_NAME}\``);
-
+        
         // Disable foreign key checks so drop order doesn't matter
         await connection.query(`SET FOREIGN_KEY_CHECKS = 0`);
-
+        
+        await connection.query(`DROP TABLE IF EXISTS class_registration_history`);
+        await connection.query(`DROP TABLE IF EXISTS class_registrations`);
         await connection.query(`DROP TABLE IF EXISTS classes`);
         // Add a DROP line here for every table you add in dbloader.js
         await connection.query(`DROP TABLE IF EXISTS blog_posts`);
