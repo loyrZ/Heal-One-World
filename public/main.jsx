@@ -138,7 +138,7 @@ const path = window.location.pathname.replace(/\/+$/, "") || "/";
 // This route includes the class ID, for example /admin/classes/12/edit.
 const classEditMatch = path.match(/^\/admin\/classes\/(\d+)\/edit$/);
 // HOW-147: /admin/classes/12/roster
-const classRosterMatch = path.match(/^\/admin\/classes\/(\d+)\/roster$/);
+const classRosterMatch = path.match(/^\/admin\/classes\/(\d+)(?:\/roster)?$/);
 const volunteerApplicationMatch = path.match(/^\/admin\/volunteers\/(\d+)$/);
 const blogArticleMatch = path.match(/^\/blog\/([^/]+)$/);
 

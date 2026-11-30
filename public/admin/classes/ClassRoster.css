@@ -205,6 +205,18 @@
     margin-top: 24px;
 }
 
+.admin-roster__accessibility {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-end;
+    gap: 8px;
+    min-height: 48px;
+}
+
+.admin-roster__table td[data-label] {
+    overflow-wrap: anywhere;
+}
+
 /* Mobile frame: 2 stat tiles per row, everything stacked, rows become cards
    so the page never scrolls sideways */
 @media (max-width: 767px) {

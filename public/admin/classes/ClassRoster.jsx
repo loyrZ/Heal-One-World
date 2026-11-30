@@ -93,10 +93,12 @@ async function responseError(res, messages, fallback) {
     return error;
 }
 
-// Figma "Stats" row. Only Registered and Canceled, since check-in and waitlist aren't in these stories.
 function RosterStats({ classRecord, attendees }) {
     const count = classRecord.registrationCount;
     const registered = count === null || count === undefined ? "Unavailable" : `${count} / ${classRecord.capacity}`;
+    const seatsRemaining = Number.isFinite(count) && Number.isFinite(classRecord.capacity)
+        ? Math.max(0, classRecord.capacity - count)
+        : "Unavailable";
     const canceled = attendees.filter((person) => person.status !== "active").length;
 
     return (
@@ -106,6 +108,10 @@ function RosterStats({ classRecord, attendees }) {
                 <dd>{registered}</dd>
             </div>
             <div className="admin-roster__stat">
+                <dt>Seats remaining</dt>
+                <dd>{seatsRemaining}</dd>
+            </div>
+            <div className="admin-roster__stat">
                 <dt>Canceled or removed</dt>
                 <dd>{canceled}</dd>
             </div>
@@ -113,12 +119,15 @@ function RosterStats({ classRecord, attendees }) {
     );
 }
 
-// Figma table row. Leaving out the "Here", Phone, and Note columns, which aren't in these stories.
-function AttendeeRow({ attendee, onRemove }) {
+function AttendeeRow({ attendee, details, showAccessibility, onRemove }) {
     return (
         <tr>
             <td data-label="Name">{attendee.name}</td>
             <td data-label="Email">{attendee.email}</td>
+            <td data-label="Phone">{details?.phone || "—"}</td>
+            {showAccessibility && (
+                <td data-label="Accessibility notes">{details?.accessibilityNotes || "—"}</td>
+            )}
             <td data-label="Status">
                 <span className={`admin-roster__badge admin-roster__badge--${attendee.status}`}>
                     {ATTENDEE_STATUS_LABELS[attendee.status] ?? attendee.status}
@@ -147,6 +156,8 @@ function ClassRoster({ classId }) {
     const [attempt, setAttempt] = useState(0);
     const [search, setSearch] = useState("");
     const [show, setShow] = useState("active");
+    const [showAccessibility, setShowAccessibility] = useState(false);
+    const [details, setDetails] = useState({ status: "loading", byId: new Map() });
     const [confirm, setConfirm] = useState(null); // { kind: "cancel-class" } or { kind: "remove", attendee }
     const [saving, setSaving] = useState(false);
     const [actionError, setActionError] = useState(null);
@@ -188,6 +199,36 @@ function ClassRoster({ classId }) {
         return () => {
             cancelled = true;
         };
+    }, [isLoaded, isSignedIn, classId, attempt]);
+
+    // Keep private details out of the roster export and sign-in sheet.
+    useEffect(() => {
+        if (!isLoaded || !isSignedIn) return;
+
+        const controller = new AbortController();
+        setDetails({ status: "loading", byId: new Map() });
+
+        async function loadDetails() {
+            try {
+                const res = await fetch(`/api/class-registrations/admin/class/${classId}`, {
+                    headers: { Accept: "application/json" },
+                    signal: controller.signal,
+                });
+                if (!res.ok) throw new Error("Attendee contact details are unavailable.");
+
+                const roster = await res.json();
+                if (!controller.signal.aborted) {
+                    setDetails({ status: "ready", byId: new Map(roster.map((person) => [person.id, person])) });
+                }
+            } catch {
+                if (!controller.signal.aborted) {
+                    setDetails({ status: "error", byId: new Map() });
+                }
+            }
+        }
+
+        loadDetails();
+        return () => controller.abort();
     }, [isLoaded, isSignedIn, classId, attempt]);
 
     function openConfirm(next) {
@@ -307,6 +348,14 @@ function ClassRoster({ classId }) {
                                 ))}
                             </select>
                         </label>
+                        <label className="admin-roster__accessibility">
+                            <input
+                                type="checkbox"
+                                checked={showAccessibility}
+                                onChange={(event) => setShowAccessibility(event.target.checked)}
+                            />
+                            Show accessibility notes
+                        </label>
                     </form>
 
                     <div className="admin-roster__actions">
@@ -327,6 +376,10 @@ function ClassRoster({ classId }) {
                     </div>
                 </div>
 
+                {details.status === "error" && (
+                    <p role="status">Phone numbers and accessibility notes could not be loaded.</p>
+                )}
+
                 {visible.length === 0 ? (
                     <p className="admin-roster__message">
                         {attendees.length === 0 ? "No one has registered for this class yet." : "No attendees match your search."}
@@ -338,6 +391,8 @@ function ClassRoster({ classId }) {
                                 <tr>
                                     <th scope="col">Name</th>
                                     <th scope="col">Email</th>
+                                    <th scope="col">Phone</th>
+                                    {showAccessibility && <th scope="col">Accessibility notes</th>}
                                     <th scope="col">Status</th>
                                     <th scope="col"><span className="admin-roster__sr-only">Actions</span></th>
                                 </tr>
@@ -347,6 +402,8 @@ function ClassRoster({ classId }) {
                                     <AttendeeRow
                                         key={attendee.id}
                                         attendee={attendee}
+                                        details={details.byId.get(attendee.id)}
+                                        showAccessibility={showAccessibility}
                                         onRemove={(person) => openConfirm({ kind: "remove", attendee: person })}
                                     />
                                 ))}
