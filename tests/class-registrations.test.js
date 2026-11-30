@@ -119,10 +119,10 @@ test("a failed cancellation keeps the registration active and does not release a
   assert.equal((await service.getRegistrationCounts([10])).get(10), 1);
 });
 
-test("a database awaiting the registration migration treats existing classes as having zero registrations", async () => {
+test("a database awaiting the registration migration leaves the count unknown", async () => {
   const service = loadUnavailableCountService();
   const counts = await service.getRegistrationCounts([10]);
-  assert.equal(counts.get(10), 0);
+  assert.equal(counts.has(10), false);
 });
 
 test("a database awaiting the registration migration returns an empty roster", async () => {
