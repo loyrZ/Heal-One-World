@@ -295,6 +295,59 @@ async function makeVolunteerApplicationsTable(connection) {
     }
 }
 
+async function makeInstructorProfilesTable(connection) {
+    const [resultApproved] = await connection.query(
+        `CREATE TABLE IF NOT EXISTS \`${process.env.DB_NAME}\`.\`instructor_profiles\` (
+            id_pk INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id INT UNSIGNED NOT NULL,
+            biography TEXT NULL,
+            profile_image_url VARCHAR(2048) NULL,
+            offerings TEXT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id_pk),
+            UNIQUE KEY uq_instructor_profiles_user_id (user_id),
+            FOREIGN KEY (user_id) REFERENCES users(id_pk) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
+    );
+    if (resultApproved && resultApproved.warningStatus > 0) {
+        const [warningResult] = await connection.query("SHOW WARNINGS");
+        displayWarningMessage(warningResult[0]);
+    } else {
+        console.log("Created Instructor Profiles Table!");
+    }
+
+    const [resultSubmissions] = await connection.query(
+        `CREATE TABLE IF NOT EXISTS \`${process.env.DB_NAME}\`.\`instructor_profile_submissions\` (
+            id_pk INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id INT UNSIGNED NOT NULL,
+            biography TEXT NULL,
+            profile_image_url VARCHAR(2048) NULL,
+            offerings TEXT NULL,
+            status ENUM('pending_review', 'approved', 'rejected') NOT NULL DEFAULT 'pending_review',
+            request_id CHAR(36) NOT NULL,
+            review_reason TEXT NULL,
+            reviewed_by INT UNSIGNED NULL,
+            reviewed_at TIMESTAMP NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id_pk),
+            UNIQUE KEY uq_instructor_submissions_request_id (request_id),
+            KEY idx_instructor_submissions_user_id (user_id),
+            FOREIGN KEY (user_id) REFERENCES users(id_pk) ON DELETE CASCADE,
+            FOREIGN KEY (reviewed_by) REFERENCES users(id_pk) ON DELETE SET NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
+    );
+    if (resultSubmissions && resultSubmissions.warningStatus > 0) {
+        const [warningResult] = await connection.query("SHOW WARNINGS");
+        displayWarningMessage(warningResult[0]);
+    } else {
+        console.log("Created Instructor Profile Submissions Table!");
+    }
+}
+
 (async function main() {
     let connection = null;
     try {
@@ -315,6 +368,7 @@ async function makeVolunteerApplicationsTable(connection) {
         await makeVolunteerProfilesTable(connection);
         await makeVolunteerApplicationsTable(connection);
         await makeContactSubmissionsTable(connection);
+        await makeInstructorProfilesTable(connection);
         await connection.end();
         console.log("\nDatabase build complete.\n");
     } catch (error) {
