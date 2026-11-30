@@ -301,6 +301,7 @@ async function getInstructorDashboard(creatorUserId, now = Date.now()) {
     },
   };
 }
+
 // HOW-288: canceled classes stay public so old links still open and show
 // that the session was canceled (HOW-279 #4, #5). Pending stays private.
 const PUBLIC_STATUSES = "(status = 'published' OR status = 'canceled')";
@@ -526,7 +527,6 @@ module.exports = {
   getInstructorDashboard,
   listPublicClasses,
   getPublicClass,
-  createClass,
   createClass,
   createInstructorSubmission,
   updateClass,

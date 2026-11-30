@@ -47,7 +47,7 @@ export default function VolunteerClassDetail({ classId }) {
                         <h1>{load.item.title}</h1>
                         <span className={`vol-class-status vol-class-status--${load.item.status}`}>{STATUS_LABELS[load.item.status]}</span>
                     </div>
-                    {load.item.status === "cancelled" && <p className="vol-notice" role="note">This class has been cancelled.</p>}
+                    {load.item.status === "canceled" && <p className="vol-notice" role="note">This class has been canceled.</p>}
                     <p>{load.item.description || "No description provided."}</p>
                     <dl>
                         <div><dt>Date and time</dt><dd>{formatShortDate(load.item.date)} • {formatTime(load.item.startTime)}–{formatTime(load.item.endTime)}</dd></div>

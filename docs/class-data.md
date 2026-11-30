@@ -129,8 +129,8 @@ its location.
 | `/admin/classes` | `public/admin/classes/ClassList.jsx` | Search and filters. Shows a success message after a class is created. |
 | `/admin/classes/new` | `public/admin/classes/ClassCreate.jsx` | Create form. |
 | `/admin/classes/:id/edit` | `public/admin/classes/ClassEdit.jsx` | Edit form. |
-| `/volunteer/classes/upcoming` | `public/components/Volunteer/VolunteerClassList.jsx` | The instructor's upcoming published or cancelled sessions. |
-| `/volunteer/classes/previous` | `public/components/Volunteer/VolunteerClassList.jsx` | The instructor's past published or cancelled sessions. |
+| `/volunteer/classes/upcoming` | `public/components/Volunteer/VolunteerClassList.jsx` | The instructor's upcoming published or canceled sessions. |
+| `/volunteer/classes/previous` | `public/components/Volunteer/VolunteerClassList.jsx` | The instructor's past published or canceled sessions. |
 | `/volunteer/classes/:id` | `public/components/Volunteer/VolunteerClassDetail.jsx` | Creator-owned class detail, including private meeting link. |
 | `/admin/classes/:id/roster` | `public/admin/classes/ClassRoster.jsx` | Roster, search, cancel class, remove attendee, print sign-in sheet, CSV export. `/admin/classes/:id` also opens this page. |
 | `/user-classes` | `public/components/Classes/UserClasses.jsx` | Saved registrations, class updates, cancellation, and access to eligible online meetings. |
@@ -159,9 +159,14 @@ For an existing database, review and apply any missing migrations in this order:
 1. `migrations/002_class_schedule_fields.sql`
 2. `migrations/003_class_registrations.sql`
 3. `migrations/003_class_cancel_and_removal_history.sql`
+4. `migrations/003_class_submission_creator.sql`
 
-The schedule migration preserves existing rows as pending. The final migration adds the class
-cancellation fields and the registration history table. Review its rollback notes before rollout.
+The schedule migration preserves existing rows as pending. The cancellation migration adds the
+`canceled` status and the registration history table. The creator migration adds the ownership
+column and leaves existing classes unowned.
+
+If the earlier `004_class_cancelled_status.sql` was already applied, coordinate a schema repair
+with the team to convert any legacy `cancelled` class rows to `canceled` before rollout.
 
 ## Tests
 

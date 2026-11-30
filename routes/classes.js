@@ -2,7 +2,7 @@
 
 // HOW-132, HOW-140, HOW-166: Class data endpoints, mounted at /api/classes.
 // Admin endpoints include pending classes and meeting links.
-// Public endpoints only return published classes and never meeting links.
+// Public endpoints return published or canceled classes without meeting links.
 //  Claude Revised 
 
 const express = require("express");
@@ -133,27 +133,6 @@ router.put("/admin/:id", async (req, res, next) => {
     }
 });
 
-// --- Instructor submissions ---
-
-// The visible instructor name and database owner always come from the
-// verified application user. Do not accept either from the browser.
-const SUBMISSION_FIELDS = classes.EDITABLE_FIELDS.filter(
-    (field) => field !== "instructor"
-);
-
-router.use("/submissions", requireRole("instructor"), (req, res, next) => {
-    res.set("Cache-Control", "no-store");
-    next();
-});
-
-router.get("/submissions", async (req, res, next) => {
-    try {
-        res.json(await classes.listInstructorSubmissions(req.applicationUser.id));
-    } catch (err) {
-        next(err);
-    }
-});
-
 // --- Admin roster, cancel, remove, export (Sprint 4) ---
 // All of these are under /admin, so requireRole("administrator") above already
 // runs and responses are no-store.
@@ -182,23 +161,6 @@ router.get("/admin/:id/roster", async (req, res, next) => {
     }
 });
 
-
-router.post("/submissions", async (req, res, next) => {
-    try {
-        const input = readClassBody(req, res, SUBMISSION_FIELDS, {
-            instructor: req.applicationUser.name,
-        });
-        if (!input) return;
-
-        const created = await classes.createInstructorSubmission(
-            input.values,
-            req.applicationUser.id
-        );
-        res.status(201).json(created);
-       } catch (err) {
-        next(err);
-    }
-
 // HOW-156: CSV download, active attendees only
 router.get("/admin/:id/roster.csv", async (req, res, next) => {
     try {
@@ -220,21 +182,6 @@ router.get("/admin/:id/roster.csv", async (req, res, next) => {
     }
 });
 
-
-// Instructor teaching activity uses only the verified creator ID. These
-// private responses may include the meeting link, so they are never cached.
-router.use("/instructor", requireRole("instructor"), (req, res, next) => {
-    res.set("Cache-Control", "no-store");
-    next();
-});
-
-router.get("/instructor/dashboard", async (req, res, next) => {
-    try {
-        res.json(await classes.getInstructorDashboard(req.applicationUser.id));
-       } catch (err) {
-        next(err);
-    }
-
 // HOW-287: cancel the class
 router.post("/admin/:id/cancel", async (req, res, next) => {
     try {
@@ -253,23 +200,10 @@ router.post("/admin/:id/cancel", async (req, res, next) => {
         // A repeated cancel is reported as success, not an error: result.class
         // is the already-canceled session (HOW-279 #5).
         res.json(result.class);
-
     } catch (err) {
         next(err);
     }
 });
-
-
-router.get("/instructor/:id", async (req, res, next) => {
-    try {
-        const id = parseId(req.params.id);
-        const record = id && await classes.getInstructorClass(id, req.applicationUser.id);
-
-        if (!record) return res.status(404).json({ error: "Class not found." });
-        res.json(record);
-       } catch (err) {
-        next(err);
-    }
 
 // HOW-567: admin removes one registration from this class
 router.post("/admin/:id/registrations/:registrationId/remove", async (req, res, next) => {
@@ -300,6 +234,71 @@ router.post("/admin/:id/registrations/:registrationId/remove", async (req, res, 
             registration: result.registration,
             registrationCount: result.registrationCount,
         });
+    } catch (err) {
+        next(err);
+    }
+});
+
+// --- Instructor submissions ---
+
+// The visible instructor name and database owner always come from the
+// verified application user. Do not accept either from the browser.
+const SUBMISSION_FIELDS = classes.EDITABLE_FIELDS.filter(
+    (field) => field !== "instructor"
+);
+
+router.use("/submissions", requireRole("instructor"), (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+});
+
+router.get("/submissions", async (req, res, next) => {
+    try {
+        res.json(await classes.listInstructorSubmissions(req.applicationUser.id));
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post("/submissions", async (req, res, next) => {
+    try {
+        const input = readClassBody(req, res, SUBMISSION_FIELDS, {
+            instructor: req.applicationUser.name,
+        });
+        if (!input) return;
+
+        const created = await classes.createInstructorSubmission(
+            input.values,
+            req.applicationUser.id
+        );
+        res.status(201).json(created);
+    } catch (err) {
+        next(err);
+    }
+});
+
+// Instructor teaching activity uses only the verified creator ID. These
+// private responses may include the meeting link, so they are never cached.
+router.use("/instructor", requireRole("instructor"), (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+});
+
+router.get("/instructor/dashboard", async (req, res, next) => {
+    try {
+        res.json(await classes.getInstructorDashboard(req.applicationUser.id));
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.get("/instructor/:id", async (req, res, next) => {
+    try {
+        const id = parseId(req.params.id);
+        const record = id && await classes.getInstructorClass(id, req.applicationUser.id);
+
+        if (!record) return res.status(404).json({ error: "Class not found." });
+        res.json(record);
     } catch (err) {
         next(err);
     }

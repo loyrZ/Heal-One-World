@@ -135,7 +135,8 @@ function createFakeDb() {
       let rows = [...store.values()];
 
       if (sql.includes("status = 'published'")) {
-        rows = rows.filter((row) => row.status === "published" && row.starts_at);
+        const publicStatuses = sql.includes("status = 'canceled'") ? ["published", "canceled"] : ["published"];
+        rows = rows.filter((row) => publicStatuses.includes(row.status) && row.starts_at);
       }
 
       if (sql.includes("creator_user_id = ?")) {
@@ -623,10 +624,10 @@ test("instructor dashboard groups creator-owned sessions and keeps pending submi
   fakeDb.store.set(5, {
     ...upcoming,
     id_pk: 5,
-    class_name: "Past cancelled class",
+    class_name: "Past canceled class",
     starts_at: "2000-11-20 18:00:00",
     ends_at: "2000-11-20 19:00:00",
-    status: "cancelled"
+    status: "canceled"
   });
   fakeDb.store.set(6, {
     ...upcoming,
@@ -643,7 +644,7 @@ test("instructor dashboard groups creator-owned sessions and keeps pending submi
   assert.deepEqual(dashboard.body.past.map((item) => item.id), [5]);
   assert.deepEqual(dashboard.body.pending.map((item) => item.id), [6]);
   assert.deepEqual(dashboard.body.totals, { upcoming: 1, pending: 1, hosted: 0 });
-  assert.equal(dashboard.body.past[0].status, "cancelled");
+  assert.equal(dashboard.body.past[0].status, "canceled");
 });
 
 test("instructor dashboard and detail use the verified creator ID", async () => {
@@ -660,12 +661,17 @@ test("instructor dashboard and detail use the verified creator ID", async () => 
   assert.equal((await request("GET", "/api/classes/instructor/4", { user: "instructor2" })).status, 404);
 });
 
-test("cancelled classes stay out of public results", async () => {
-  fakeDb.store.get(1).status = "cancelled";
+test("canceled classes stay accessible with a cancellation flag", async () => {
+  fakeDb.store.get(1).status = "canceled";
 
   const list = await request("GET", "/api/classes");
-  assert.equal(list.body.some((item) => item.id === 1), false);
-  assert.equal((await request("GET", "/api/classes/1")).status, 404);
+  assert.equal(list.body.find((item) => item.id === 1).canceled, true);
+
+  const detail = await request("GET", "/api/classes/1");
+  assert.equal(detail.status, 200);
+  assert.equal(detail.body.canceled, true);
+  assert.equal("status" in detail.body, false);
+  assert.equal("meetingLink" in detail.body, false);
 });
 
 // --- Capacity warnings (HOW-167) ---

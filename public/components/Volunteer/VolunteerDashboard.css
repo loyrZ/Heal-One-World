@@ -57,7 +57,7 @@
 .vol-class-status { align-self: start; padding: 3px 9px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
 .vol-class-status--published { background: #dff1d0; color: #2d5a0e; }
 .vol-class-status--pending { background: #fdf0d5; color: #7a4b00; }
-.vol-class-status--cancelled { background: #f3dddd; color: #7a2020; }
+.vol-class-status--canceled { background: #f3dddd; color: #7a2020; }
 .vol-section-link { margin: 14px 0 0; }
 .vol-dashboard__actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .vol-link-button { align-self: center; color: var(--color-navy); font-weight: 500; }

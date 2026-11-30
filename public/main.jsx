@@ -172,6 +172,8 @@ function VolunteerApplicationReviewPage() {
 
 function VolunteerClassDetailPage() {
     return <VolunteerClassDetail classId={volunteerClassMatch[1]} />;
+}
+
 function BlogArticlePage() {
     return <BlogArticle publicId={blogArticleMatch[1]} />;
 }

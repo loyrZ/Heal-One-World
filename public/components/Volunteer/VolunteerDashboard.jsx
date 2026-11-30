@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useApplicationAccount } from "../Account/ApplicationAccountGate.jsx";
 import ContributorPosts from "../Blog/ContributorPosts.jsx";
 import "../../css/theme.css";
