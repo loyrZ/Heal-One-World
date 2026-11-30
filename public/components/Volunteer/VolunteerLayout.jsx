@@ -12,6 +12,7 @@ const NAV = [
     { label: "Previous classes", soon: true },
     { label: "My blog posts", href: "/volunteer/blog" },
     { label: "Settings", href: "/volunteer/profile" },
+    { label: "Instructor Profile", href: "/instructor/profile" },
 ];
 
 

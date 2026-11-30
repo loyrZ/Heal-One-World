@@ -1,8 +1,48 @@
+import { useEffect, useState } from "react";
 import "./AboutUs.css";
 import ClassOfferings from "./ClassOfferings.jsx";
 import InstructorShowcase from "./InstructorShowcase.jsx";
+import { loadApprovedInstructors } from "./aboutData.js";
 
 function AboutUs() {
+    const [attempt, setAttempt] = useState(0);
+    const [instructorState, setInstructorState] = useState({
+        status: "loading",
+        instructors: [],
+        error: ""
+    });
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        setInstructorState((current) => ({
+            status: "loading",
+            instructors: current.instructors,
+            error: ""
+        }));
+
+        loadApprovedInstructors(controller.signal)
+            .then((instructors) => {
+                if (!controller.signal.aborted) {
+                    setInstructorState({ status: "ready", instructors, error: "" });
+                }
+            })
+            .catch((error) => {
+                if (!controller.signal.aborted) {
+                    const message = error instanceof TypeError
+                        ? "Instructor profiles could not be loaded."
+                        : (error.message || "Instructor profiles could not be loaded.");
+                    setInstructorState({
+                        status: "error",
+                        instructors: [],
+                        error: message
+                    });
+                }
+            });
+
+        return () => controller.abort();
+    }, [attempt]);
+
     return(
         <>
         <div className="about-page">
@@ -101,8 +141,14 @@ function AboutUs() {
                 </div>
             </div>
         </div>
-        <ClassOfferings />
-        <InstructorShowcase />
+        <ClassOfferings
+            instructors={instructorState.instructors}
+            instructorStatus={instructorState.status}
+        />
+        <InstructorShowcase
+            state={instructorState}
+            onRetry={() => setAttempt((count) => count + 1)}
+        />
         </>
     )
 }

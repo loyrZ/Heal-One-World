@@ -15,6 +15,7 @@ import EmailVerification from "./components/Account/EmailVerification.jsx";
 
 import VolunteerDashboard from "./components/Volunteer/VolunteerDashboard.jsx";
 import VolunteerProfile from "./components/Volunteer/VolunteerProfile.jsx";
+import InstructorProfile from "./components/Volunteer/InstructorProfile.jsx";
 import ClassesSignIn from "./components/Classes/ClassesSignIn.jsx";
 import UserClasses from "./components/Classes/UserClasses.jsx";
 
@@ -29,6 +30,9 @@ import ClassRoster from "./admin/classes/ClassRoster.jsx";
 import VolunteerApplication from "./components/Volunteer/VolunteerApplication.jsx";
 import VolunteerApplicationList from "./admin/volunteers/VolunteerApplicationList.jsx";
 import VolunteerApplicationReview from "./admin/volunteers/VolunteerApplicationReview.jsx";
+import InstructorSubmissionList from "./admin/instructors/InstructorSubmissionList.jsx";
+import InstructorSubmissionReview from "./admin/instructors/InstructorSubmissionReview.jsx";
+
 
 import BlogArticle from "./components/Blog/BlogArticle.jsx";
 import PublicBlog from "./components/Blog/PublicBlog.jsx";
@@ -101,6 +105,8 @@ const pages = {
     "/admin/dashboard": AdminDashboardPage,
     "/admin/blog": AdminBlogPosts,
     "/admin/announcements": Announcements,
+    "/admin/instructors": InstructorSubmissionList,
+
     "/admin/classes": ClassList,
     "/admin/classes/new": ClassCreate,
     "/admin/volunteers": VolunteerApplicationList,
@@ -111,6 +117,7 @@ const pages = {
     "/volunteer": VolunteerDashboard,
     "/volunteer/blog": VolunteerBlogPage,
     "/volunteer/profile": VolunteerProfile,
+    "/instructor/profile": InstructorProfile,
     "/volunteer/apply": VolunteerApplication,
     "/classes/sign-in": ClassesSignIn,
     "/user-classes": UserClasses,
@@ -134,6 +141,8 @@ function NotFound() {
 }
 
 const path = window.location.pathname.replace(/\/+$/, "") || "/";
+const instructorSubmissionMatch = path.match(/^\/admin\/instructors\/(\d+)$/);
+
 
 // This route includes the class ID, for example /admin/classes/12/edit.
 const classEditMatch = path.match(/^\/admin\/classes\/(\d+)\/edit$/);
@@ -157,6 +166,9 @@ function VolunteerApplicationReviewPage() {
 function BlogArticlePage() {
     return <BlogArticle publicId={blogArticleMatch[1]} />;
 }
+function InstructorSubmissionReviewPage() {
+    return <InstructorSubmissionReview submissionId={instructorSubmissionMatch[1]} />;
+}
 
 const Page =
     pages[path] ||
@@ -164,6 +176,7 @@ const Page =
      classRosterMatch ? ClassRosterPage :
      volunteerApplicationMatch ? VolunteerApplicationReviewPage :
      blogArticleMatch ? BlogArticlePage :
+     instructorSubmissionMatch ? InstructorSubmissionReviewPage :
      path.startsWith("/sign-in/") ? Login :
      path.startsWith("/sign-up/") ? Signup :
      NotFound);
