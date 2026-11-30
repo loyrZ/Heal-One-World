@@ -6,9 +6,12 @@ import "./AdminLayout.css";
 // Shared admin shell: navy sidebar + main area, matching the Figma "Admin / ..." frames.
 // Pages that don't exist yet are listed so the nav matches the design.
 const NAV_LINKS = [
+    { label: "Instructor Submissions", href: "/admin/instructors" },
+
     { label: "Dashboard", href: "/admin/dashboard" },
     { label: "Classes & Events", href: "/admin/classes" },
     { label: "Announcements", href: "/admin/announcements" },
+    { label: "Blog", href: "/admin/blog" },
     { label: "Volunteers", href: "/admin/volunteers" },
     { label: "Donations", href: "/admin/donations" },
     { label: "Users / Staff", href: "/admin/viewusers" },

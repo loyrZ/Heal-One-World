@@ -120,6 +120,21 @@
     margin-bottom: 16px;
 }
 
+.admin-classes__actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    white-space: nowrap;
+    transform: translateX(-20px);
+}
+
+.admin-classes__view,
+.admin-classes__edit {
+    padding: 8px 4px;
+    color: var(--color-navy);
+    font-weight: 500;
+}
+
 .admin-classes__title {
     color: var(--color-navy);
     font-weight: 500;
@@ -143,9 +158,17 @@
     color: #7a4b00;
 }
 
-.admin-classes__status--cancelled {
-    background: #f3dddd;
-    color: #7a2020;
+/* HOW-288: same badge shape as the other statuses, red so it stands out */
+.admin-classes__status--canceled {
+    background: #fdf2f2;
+    color: #8a1c1c;
+}
+
+/* HOW-147: Roster + Edit links in one cell */
+.admin-classes__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
 }
 
 .admin-classes__edit {

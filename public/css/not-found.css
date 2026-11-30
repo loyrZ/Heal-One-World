@@ -1,0 +1,24 @@
+.not-found {
+    padding-block: clamp(64px, 12vw, 144px);
+    text-align: center;
+}
+
+.not-found h1 {
+    margin: 0;
+    font-size: clamp(2.25rem, 6vw, 4rem);
+}
+
+.not-found__code {
+    margin: 0 0 8px;
+    color: var(--color-blue);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+
+.not-found__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 24px;
+}

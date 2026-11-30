@@ -181,7 +181,7 @@ test("instructor permission alone does not grant volunteer access", async () => 
   assert.equal(result.nextCalled, false);
 });
 
-test("instructors can submit classes without approved-volunteer permission", async () => {
+test("instructors can access instructor resources", async () => {
   const auth = setup({
     permissions: {
       instructor: 1,
@@ -190,6 +190,7 @@ test("instructors can submit classes without approved-volunteer permission", asy
       admin: 0
     }
   });
+
   const result = await run(auth.requireRole("instructor"));
 
   assert.equal(result.nextCalled, true);
@@ -198,6 +199,9 @@ test("instructors can submit classes without approved-volunteer permission", asy
 });
 
 test("approved volunteers without instructor permission cannot submit classes", async () => {
+});
+
+test("non-instructors cannot access instructor resources", async () => {
   const auth = setup({
     permissions: {
       instructor: 0,
@@ -206,6 +210,7 @@ test("approved volunteers without instructor permission cannot submit classes", 
       admin: 0
     }
   });
+
   const result = await run(auth.requireRole("instructor"));
 
   assert.equal(result.status, 403);

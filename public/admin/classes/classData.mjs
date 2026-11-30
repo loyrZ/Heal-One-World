@@ -11,7 +11,8 @@ export const FORMAT_LABELS = {
 export const STATUS_LABELS = {
     published: "Published",
     pending: "Pending approval",
-    cancelled: "Cancelled",
+    // HOW-288
+    canceled: "Canceled",
 };
 
 export const TIME_ZONE_LABELS = {
@@ -65,10 +66,8 @@ export function formatTime(time) {
 }
 
 export function registrationLabel(item) {
-    if (item.registrationCount === null || item.registrationCount === undefined) {
-        return "Registrations unavailable";
-    }
-    return `${item.registrationCount} registered`;
+    const capacity = item.capacity ?? "—";
+    return `${item.registrationCount ?? 0}/${capacity}`;
 }
 
 // Edit-form values are all strings, matching what the inputs hold.

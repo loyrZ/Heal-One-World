@@ -50,6 +50,8 @@ package.json        libraries and npm commands
 - npm run builddb - makes any tables that don't exist yet
 - npm run dropdb - deletes every table, don't run this, we all share one database
 
+See [Blog storage and API](docs/blog-posts.md) for the migration, contributor editor at `/volunteer/blog`, admin review at `/admin/blog`, and the public blog at `/blog`.
+
 ### 4. Adding a table
 
 In bin/dbloader.js, copy makeClassesTable and change the name and columns:

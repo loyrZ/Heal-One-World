@@ -68,8 +68,8 @@ async function requireApplicationUser(req, res, next) {
 
 const rolePermissions = new Map([
   ["administrator", "administrator"],
-  ["instructor", "instructor"],
-  ["approved-volunteer", "approvedVolunteer"]
+  ["approved-volunteer", "approvedVolunteer"],
+  ["instructor", "instructor"]
 ]);
 
 function requireRole(role) {
