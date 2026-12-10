@@ -1,244 +1,149 @@
-# Heal One World - Claude Helped with this read me
+# Heal One World
 
-Node + Express server with a MySQL database on Railway.
+<img src="public/images/logo.png" alt="Heal One World logo" width="120">
 
-### 1. Setup
+**Community Wellness Management Platform**  
+Team Alt F4 · Sacramento State · CSC 190/191
 
-First time:
+## About the project
 
-```
-git clone https://github.com/loyrZ/healoneworld.git
-cd healoneworld
-npm install
-```
+Heal One World is a Los Angeles nonprofit that offers free and donation-based wellness classes online and in person. Team Alt F4 is building a website that makes it easier for people to discover and book classes and gives staff and volunteers one place to manage schedules, registrations, and website content.
 
-Put the .env file from the group chat in the project folder, next to package.json. Then:
+## What we built in CSC 190
 
-```
-npm run builddb
-npm run dev
-```
+| Area | Current functionality |
+| --- | --- |
+| Accounts | Sign-up, sign-in, sign-out, email verification, and protected administrator tools. |
+| Calendar and registration | Visitors can browse upcoming classes, view class details, and check seat availability. Members can register, see a confirmation, manage or cancel bookings in My Classes, and open private links for online sessions. |
+| Volunteer and instructor tools | Prospective volunteers can apply online. Administrators can review applications, and instructors can submit classes and profile updates for review. |
+| Public information | The site includes organization and program information, announcements, a community blog, a contact form, and social media links. |
+| Administration | Administrators can create, edit, and cancel classes, manage rosters, print sign-in sheets, export CSVs, and review blog submissions. |
+| Donations | The donation page demonstrates the donor experience. Live payments and donation reporting are planned for CSC 191. |
 
-Go to http://127.0.0.1:3000/health, it should say {"server":"ok","db":"ok"}
+### Website preview
 
-Every time after that:
+Insert image here
 
-```
-git pull
-npm install
-npm run dev
-```
+## Technology
 
-### 2. Where things are
+| Layer | Tools |
+| --- | --- |
+| Frontend | React, JavaScript, HTML, CSS, and Tailwind CSS |
+| Development and builds | Vite and npm |
+| Backend | Node.js and Express |
+| Database | MySQL |
+| Authentication | Clerk for sign-in and email verification |
+| Email | Resend for volunteer application decision emails. Mailchimp integration for announcements and newsletters is planned. |
+| Hosting | Railway for the application and database |
+| Team workflow | Git, GitHub pull requests, and Jira |
 
-```
-app.js              express setup, new routes get added here
-bin/www             starts the server, don't need to touch it
-bin/dbloader.js     makes the tables, new tables go here
-bin/dropdb.js       deletes the tables, every table needs a line here too
-conf/database.js    database connection
-routes/             server routes, index.js has /health
-public/             html, css, client js, images
-.env                database login, not on github, never commit it
-package.json        libraries and npm commands
-```
+### Database ERD
 
-### 3. Commands
+Insert image here
 
-- npm run dev - starts the server, restarts when you save
-- npm start - starts the server
-- npm run builddb - makes any tables that don't exist yet
-- npm run dropdb - deletes every table, don't run this, we all share one database
+## Run the project locally
 
-See [Blog storage and API](docs/blog-posts.md) for the migration, contributor editor at `/volunteer/blog`, admin review at `/admin/blog`, and the public blog at `/blog`.
+You’ll need Git, Node.js 22.12 or later on a supported LTS release, npm, and access to a development MySQL database and Clerk instance.
 
-### 4. Adding a table
+1. Clone the repository and install the dependencies.
 
-In bin/dbloader.js, copy makeClassesTable and change the name and columns:
+   ```bash
+   git clone https://github.com/loyrZ/healoneworld.git
+   cd healoneworld
+   npm ci
+   ```
 
-```js
-async function makeStudentsTable(connection) {
-    const [result] = await connection.query(
-        `CREATE TABLE IF NOT EXISTS \`${process.env.DB_NAME}\`.\`students\` (
-            id_pk INT UNSIGNED NOT NULL AUTO_INCREMENT,
-            name VARCHAR(255) NOT NULL,
-            email VARCHAR(255) NOT NULL UNIQUE,
-            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            PRIMARY KEY (id_pk)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
-    );
-    if (result && result.warningStatus > 0) {
-        const [warningResult] = await connection.query("SHOW WARNINGS");
-        displayWarningMessage(warningResult[0]);
-    } else {
-        console.log("Created Students Table!");
-    }
-}
-```
+2. Create a `.env` file next to `package.json` using the development values provided by the team.
 
-Call it in main() under the other tables:
+   | Configuration | Environment variables |
+   | --- | --- |
+   | MySQL | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` |
+   | Clerk | `VITE_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` |
+   | Resend, when testing volunteer decision emails | `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and optionally `RESEND_FROM_NAME` |
 
-```js
-await makeClassesTable(connection);
-await makeStudentsTable(connection);
-```
+   Keep `.env` out of Git. Confirm the database host and name before running any database commands.
 
-Add a drop line for it in bin/dropdb.js:
+3. If you’re setting up a fresh development database, initialize it. If you’re using the team’s existing database, skip initialization and coordinate any schema changes with the team.
 
-```js
-await connection.query(`DROP TABLE IF EXISTS students`);
-```
+   ```bash
+   npm run builddb
+   ```
 
-Then run npm run builddb, and commit and push so everyone has it.
+4. Start the development server.
 
-### 5. Linking tables
+   ```bash
+   npm run dev
+   ```
 
-To link tables, store the other table's id_pk. Example, enrollments links students to classes:
+5. Open [the local site](http://127.0.0.1:3000/). The [health endpoint](http://127.0.0.1:3000/health) should report `{"server":"ok","db":"ok"}` when the app can reach MySQL.
 
-```js
-async function makeEnrollmentsTable(connection) {
-    const [result] = await connection.query(
-        `CREATE TABLE IF NOT EXISTS \`${process.env.DB_NAME}\`.\`enrollments\` (
-            id_pk INT UNSIGNED NOT NULL AUTO_INCREMENT,
-            student_id INT UNSIGNED NOT NULL,
-            class_id INT UNSIGNED NOT NULL,
-            enrolled_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            PRIMARY KEY (id_pk),
-            UNIQUE KEY one_enrollment (student_id, class_id),
-            FOREIGN KEY (student_id) REFERENCES students(id_pk) ON DELETE CASCADE,
-            FOREIGN KEY (class_id) REFERENCES classes(id_pk) ON DELETE CASCADE
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
-    );
-    if (result && result.warningStatus > 0) {
-        const [warningResult] = await connection.query("SHOW WARNINGS");
-        displayWarningMessage(warningResult[0]);
-    } else {
-        console.log("Created Enrollments Table!");
-    }
-}
-```
+After pulling updates, rerun `npm ci` if `package-lock.json` changed, then restart the development server.
 
-- the fk column has to be the same type as the id_pk it points to (INT UNSIGNED)
-- call it in main() after the tables it points to
-- ON DELETE CASCADE means deleting a student deletes their enrollments too
-- the UNIQUE KEY stops someone enrolling in the same class twice
+### Common commands
 
-### 6. Changing a table that already exists
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the Express development server with automatic restarts for server-side changes. |
+| `npm run build` | Builds the frontend for production. |
+| `npm start` | Starts the Express server without the development watcher. |
+| `npm test` | Runs the automated tests in `tests/`. |
+| `npm run builddb` | Initializes a development database and creates the schema used by the app. |
+| `npm run dropdb` | Drops application tables. Never run it against a shared database. |
 
-builddb skips tables that already exist, so editing the CREATE TABLE won't change it. Run an ALTER TABLE once instead (Railway Data tab works):
+### Troubleshooting
 
-```sql
-ALTER TABLE students ADD COLUMN phone VARCHAR(20) NULL;
-```
+- **MySQL returns `ER_ACCESS_DENIED_ERROR`** → Check the username and password in `.env`.
+- **The database connection times out or is refused** → Check `DB_HOST`, `DB_PORT`, and whether the database is reachable.
+- **Port 3000 is already in use** → Stop the other development server or set a different `PORT` in `.env`.
+- **Clerk sign-in fails** → Check that both Clerk keys belong to the same development instance.
 
-Then update the CREATE TABLE in dbloader.js to match. Tell the group first since we all share the database.
+## Project layout
 
-### 7. Adding a route
+| Path | Purpose |
+| --- | --- |
+| `app.js` and `bin/www` | Configure and start the Express server. |
+| `public/` | React components, public pages, styles, and images. |
+| `routes/` | Express routes and API endpoints. |
+| `services/` and `middleware/` | Application logic, authentication, and permissions. |
+| `conf/database.js` | MySQL connection configuration. |
+| `bin/dbloader.js` and `migrations/` | Database initialization and schema changes. |
+| `tests/` and `docs/` | Automated tests and feature documentation. |
 
-Make a file in routes/, for example routes/classes.js:
+## CSC 191 timeline
 
-```js
-"use strict";
+Our goal is to deploy the Heal One World website by the end of Sprint 9. We’ll finish the remaining product requirements, test the core workflows, and review the site with the client before launch.
 
-const express = require("express");
-const db = require("../conf/database");
-const router = express.Router();
+| Sprint | Planned milestone | Key work |
+| --- | --- | --- |
+| **5** | Finish account security and staff access | Verify Clerk password recovery (`HOW-241`, TBD), review access to protected features (`HOW-271`, TBD), and finish staff account management, role permissions, and class approval (`HOW-123`, 3 pts; `HOW-124`, 5 pts; `HOW-105`, 3 pts). |
+| **6** | Complete privacy and communication workflows | Draft legal pages for client review and add cookie preferences and opt-outs. Integrate Mailchimp for announcements, newsletter signup, and unsubscribe handling (`HOW-245` and `HOW-291`, TBD). Add class cancellation and schedule-change emails (`HOW-235` and `HOW-236`, TBD). |
+| **7** | Enable live donations and strengthen online class access | Add guest checkout for one-time and recurring donations, common payment methods, anonymous giving, and a private admin donation view (`HOW-247` and `HOW-248`, TBD; `HOW-118`, 5 pts). Use the payment processor to manage payment details and recurring donations. Integrate Zoom with the private meeting-link workflow and verify access for registered participants. |
+| **8** | Standardize the UI and prepare for launch | Make public pages and staff tools consistent across desktop and mobile. Verify calendar, registration, and staff workflows on both. Complete staff-editable site settings, class and event sharing, and baseline visibility for traditional and AI-powered search (`HOW-121`, 5 pts; `HOW-227`, `HOW-274`, and `HOW-294`, TBD). |
+| **9** | Deploy and hand off to Heal One World | Complete client acceptance testing, fix launch blockers, deploy by the end of the sprint, and verify live booking and donation workflows. Deliver maintenance instructions for staff (`HOW-275` and `HOW-276`, TBD). |
 
-router.get("/", async (req, res, next) => {
-    try {
-        const [rows] = await db.query("SELECT * FROM classes ORDER BY id_pk");
-        res.json(rows);
-    } catch (err) {
-        next(err);
-    }
-});
+Listed story points come from Jira. **TBD** means an estimate is pending. Work without an issue key still needs to be added or linked in Jira and estimated during sprint planning.
 
-router.post("/", async (req, res, next) => {
-    try {
-        const [result] = await db.query(
-            "INSERT INTO classes (class_name) VALUES (?)",
-            [req.body.class_name]
-        );
-        res.status(201).json({ id_pk: result.insertId });
-    } catch (err) {
-        next(err);
-    }
-});
+Stretch goals include automatic time-zone conversion, personalized calendars, expanded analytics and AI search optimization, enhanced social sharing, SMS notifications, native mobile apps, and client-approved advertising options.
 
-module.exports = router;
-```
+## Testing
 
-Then add it in app.js under the other routes:
+**Today:** Run `npm test` from the repository root. Existing coverage includes authentication, class registration and cancellation, admin rosters, blog review, and instructor profile workflows.
 
-```js
-app.use("/classes", require("./routes/classes"));
-```
+*CSC 191 placeholder.* Document the full test workflow, including browser and mobile checks, end-to-end release checks, and client acceptance testing.
 
-### 8. Queries
+## Deployment
 
-```js
-const db = require("../conf/database");
+**Today:** The team’s Railway deployment is configured to redeploy from `main`. After a deployment, check the [Railway health endpoint](https://healoneworld-production-9f6b.up.railway.app/health).
 
-const [rows] = await db.query("SELECT * FROM students WHERE email = ?", [email]);
-```
+*CSC 191 placeholder.* Document the production release process, environment configuration, database migrations, post-deployment checks, and rollback procedure.
 
-Always use ? for values. Don't put user input straight into the sql string, that lets people run their own sql on our database.
+## Developer instructions
 
-### 9. Pages
+- Create a branch for the Jira story, commit as you complete each subtask, and open a pull request for peer review.
+- Add API routes under `routes/` and register new routers in `app.js`. Keep database queries and business rules in `services/` where appropriate.
+- Use parameterized SQL queries for values. For existing tables, place schema changes in `migrations/` and coordinate when they’ll run on the shared database. Update the fresh database setup when the schema changes.
+- Commit both `package.json` and `package-lock.json` when changing dependencies.
 
-Put them in public/. public/about.html shows up at /about.html.
+*CSC 191 placeholder.* Expand the contributor guide with test data setup, migration procedures, and reviewer checks.
 
-### 10. Libraries
-
-npm install the library, then commit package.json and package-lock.json so everyone gets it.
-
-### 11. Deploying
-
-Push to main and Railway redeploys on its own. Check https://healoneworld-production-9f6b.up.railway.app/health after.
-
-### 12. Rules
-
-- never commit .env
-- don't run npm run dropdb
-- always use ? in queries
-- npm install after you pull
-- save all before running anything (Option + Cmd + S in VS Code)
-- tell the group before changing or deleting a table
-
-### 13. If something breaks
-
-- "Missing in .env" or Access denied for user '' - your .env is missing or empty
-- ER_ACCESS_DENIED_ERROR - wrong password in .env
-- ETIMEDOUT or ECONNREFUSED - wrong DB_HOST or DB_PORT
-- Port 3000 is already in use - another server is still running, ctrl + c it
-- app.set is not a function / argument handler must be a function - a file is empty, save all
-- error about a foreign key when running builddb - the table it points to doesn't exist yet or the types don't match
-Append this section to `README.md`:
-
-### 14. Email verification
-
-Account creation uses Clerk at /sign-up. The old UserSignUp.html and UserSignUp.js page redirects there.
-
-When Clerk asks users to verify their email, they enter the code sent to their inbox. Clerk sends and checks the code. We do not generate or store verification codes in Railway MySQL.
-
-Email-code verification worked during development signup. A teammate with Clerk Dashboard access still needs to confirm the exact settings.
-
-Required authentication variables in .env:
-
-```
-VITE_CLERK_PUBLISHABLE_KEY
-CLERK_SECRET_KEY
-```
-
-- never commit or log the actual values
-- no additional paid verification service is required by this implementation
-- protected account data requires a verified primary email, checked in services/application-user.js
-- routes/signup.js contains legacy class queries and is not used to send or verify emails
-
-Signup and verification files:
-
-```
-public/components/Login/Signup.jsx    Clerk signup form and instructions
-public/components/Login/Signup.css    layout for the signup instructions
-services/application-user.js          backend verified-email check
-```
+Feature references include [class data and APIs](docs/class-data.md), [Clerk account linking](docs/clerk-account-linking.md), and [blog storage and review](docs/blog-posts.md).
