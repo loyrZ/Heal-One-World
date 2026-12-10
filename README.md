@@ -22,7 +22,7 @@ Heal One World is a Los Angeles nonprofit that offers free and donation-based we
 
 ### Website preview
 
-Insert image here
+<img src="public/images/website-preview.png" alt="Front Page" width="120">
 
 ## Technology
 
