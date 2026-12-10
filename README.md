@@ -39,7 +39,7 @@ Heal One World is a Los Angeles nonprofit that offers free and donation-based we
 
 ### Database ERD
 
-Insert image here
+<img src="public/images/database-erd.png" alt="Database ERD" width="1200">
 
 ## Run the project locally
 
