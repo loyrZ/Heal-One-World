@@ -127,15 +127,43 @@ Stretch goals include automatic time-zone conversion, personalized calendars, ex
 
 ## Testing
 
-**Today:** Run `npm test` from the repository root. Existing coverage includes authentication, class registration and cancellation, admin rosters, blog review, and instructor profile workflows.
+Run `npm test` from the repository root. The project uses Node’s built-in `node:test` runner; tests stub Clerk, HTTP, and database behavior, so they do not use the shared Railway database. If a Node version rejects the directory form used by the npm script, run the equivalent explicit command instead:
 
-*CSC 191 placeholder.* Document the full test workflow, including browser and mobile checks, end-to-end release checks, and client acceptance testing.
+```bash
+node --test tests/*.test.js
+```
+
+The automated suite covers application-user linking and permissions, authentication and email-verification states, public and administrator class flows, registration and cancellation behavior, rosters and CSV exports, class scheduling filters, volunteer and instructor profile workflows, contact submissions, blog review and publication behavior, and donation-page behavior.
+
+Before merging a change that affects a user workflow, complete checks appropriate to its scope:
+
+1. Run the focused test file while developing, then run `npm test` before requesting review.
+2. Run `npm run build` for React, Vite, or production-asset changes.
+3. Test the affected route locally while signed out and with the required role. Use dedicated development accounts; never include real client or volunteer data in test records.
+4. For public, responsive, layout, or interactive UI work, check the affected pages at phone, tablet, and desktop widths. Verify keyboard navigation, visible focus, form labels, and dismissible controls where applicable.
+5. Before a release, complete the production smoke checks and client acceptance scenarios listed in the Deployment section.
+
+Browser automation and a separate end-to-end test framework are not configured in this repository. Record manual browser, mobile, and client acceptance results in the Jira story or pull request so that unperformed checks are visible.
 
 ## Deployment
 
-**Today:** The team’s Railway deployment is configured to redeploy from `main`. After a deployment, check the [Railway health endpoint](https://healoneworld-production-9f6b.up.railway.app/health).
+The team’s Railway deployment is configured to redeploy from `main`. The application must be built before the production server starts because `NODE_ENV=production` serves the Vite output from `dist/`. Railway supplies its assigned `PORT`; do not hard-code a production port. After a deployment, check the [Railway health endpoint](https://healoneworld-production-9f6b.up.railway.app/health).
 
-*CSC 191 placeholder.* Document the production release process, environment configuration, database migrations, post-deployment checks, and rollback procedure.
+### Release process
+
+1. **Prepare the change.** Ensure the Jira story is reviewed, the working tree is clean except for the intended change, `npm test` passes, and `npm run build` succeeds.
+2. **Review configuration.** In Railway, verify that the service has the production `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `VITE_CLERK_PUBLISHABLE_KEY`, and `CLERK_SECRET_KEY` values. Add `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and optional `RESEND_FROM_NAME` only when volunteer decision email is enabled. Never copy secret values into GitHub, Jira, logs, screenshots, or this README.
+3. **Review database changes separately.** `npm run builddb` creates missing schema for a fresh database, but it is not a general production migration tool. For an existing database, identify each required file in `migrations/`, review its order, backup/restore implications, and rollback notes, then have the team approve and apply it once to the intended database. Do not run a migration automatically during application startup or redeployment.
+4. **Deploy the approved commit.** Merge the reviewed pull request into `main` and watch the Railway deployment logs for a successful build and server start. Do not treat a successful build as confirmation that the database migration or third-party configuration is correct.
+5. **Run post-deployment smoke checks.** Confirm `/health` returns HTTP 200 with `{"server":"ok","db":"ok"}`. Open the public home page, calendar/class listing, a class detail page, and the sign-in page. With dedicated production test accounts, verify the role-relevant workflow changed by the release. For releases involving classes, confirm public responses do not expose private meeting links; for releases involving email, confirm delivery only to approved test recipients.
+6. **Record the release.** Add the deployed commit, migration status, automated results, manual checks, and any follow-up work to the Jira story or release notes.
+
+### Rollback
+
+- **Application-only regression:** redeploy the last known-good `main` commit through the Railway/GitHub workflow, then repeat the health and affected-workflow smoke checks.
+- **Schema change regression:** do not assume a Git rollback reverses MySQL. Follow the reviewed migration’s rollback instructions or restore from a verified backup with team approval. Preserve user-created records unless the approved rollback plan explicitly addresses them.
+- **Configuration regression:** restore the previous Railway environment-variable values through Railway; never recover secrets from commit history or issue comments.
+- **Service incident:** record the deployed commit, deployment time, observed health response, and rollback decision before making follow-up changes.
 
 ## Developer instructions
 
@@ -144,6 +172,27 @@ Stretch goals include automatic time-zone conversion, personalized calendars, ex
 - Use parameterized SQL queries for values. For existing tables, place schema changes in `migrations/` and coordinate when they’ll run on the shared database. Update the fresh database setup when the schema changes.
 - Commit both `package.json` and `package-lock.json` when changing dependencies.
 
-*CSC 191 placeholder.* Expand the contributor guide with test data setup, migration procedures, and reviewer checks.
+### Test data and local setup
+
+- Use a separate local or disposable development database. Confirm `DB_HOST` and `DB_NAME` before running `npm run builddb` or any SQL command.
+- `npm run builddb` is safe only for creating the development schema you intend to use. `npm run dropdb` drops application tables and must never target the shared or production database.
+- Use dedicated Clerk development users for role and ownership tests. Do not manufacture identity from a URL, browser storage, or a typed user ID; protected endpoints resolve it from Clerk and the application-user middleware.
+- Seed only fictional classes, accounts, applications, and contact details. Remove test records when they could be mistaken for client data. Keep private meeting links and API keys out of fixtures, screenshots, and commits.
+
+### Migration procedure
+
+1. Add a reviewed migration in `migrations/` for every change to an existing shared schema; changing a `CREATE TABLE IF NOT EXISTS` statement does not update an existing table.
+2. Update `bin/dbloader.js` so fresh databases match the new schema. If a table is added, keep `bin/dropdb.js` consistent for disposable local databases.
+3. Document prerequisites, order, data backfills, and rollback limitations in the migration or its feature documentation. MySQL DDL can commit immediately and is not safely reversible through a normal transaction rollback.
+4. Test the migration against a disposable database first. Get team approval before applying it once to a shared or production database, and record who applied it and when.
+5. Do not rerun an already-applied migration unless it was explicitly designed to be repeatable and the team has approved the retry.
+
+### Pull-request reviewer checks
+
+- Confirm the change matches its Jira scope and does not include unrelated formatting, generated `dist/` files, `.env`, secrets, or real user data.
+- Review server-side validation, parameterized SQL, authorization, ownership checks, and public-response privacy. Browser-supplied IDs and client-only role checks are not authorization.
+- Verify schema changes include the migration, fresh-schema update, rollout plan, and rollback limitations.
+- Check `git diff --check`, run the focused tests and `npm test`, and run `npm run build` when frontend or production-asset code changes.
+- Review manual checks for affected routes, roles, responsive layouts, accessibility, and production smoke testing. Make missing checks and follow-up Jira work explicit before approval.
 
 Feature references include [class data and APIs](docs/class-data.md), [Clerk account linking](docs/clerk-account-linking.md), and [blog storage and review](docs/blog-posts.md).
