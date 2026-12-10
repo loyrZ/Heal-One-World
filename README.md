@@ -15,7 +15,7 @@ Heal One World is a Los Angeles nonprofit that offers free and donation-based we
 | --- | --- |
 | Accounts | Sign-up, sign-in, sign-out, email verification, and protected administrator tools. |
 | Calendar and registration | Visitors can browse upcoming classes, view class details, and check seat availability. Members can register, see a confirmation, manage or cancel bookings in My Classes, and open private links for online sessions. |
-| Volunteer and instructor tools | Prospective volunteers can apply online. Administrators can review applications, and instructors can submit classes and profile updates for review. |
+| Volunteer and instructor tools | Instructors can submit classes and profile updates for review. Online volunteer applications and administrator review of instructor profile updates are planned for next semester. |
 | Public information | The site includes organization and program information, announcements, a community blog, a contact form, and social media links. |
 | Administration | Administrators can create, edit, and cancel classes, manage rosters, print sign-in sheets, export CSVs, and review blog submissions. |
 | Donations | The donation page demonstrates the donor experience. Live payments and donation reporting are planned for CSC 191. |
@@ -186,6 +186,23 @@ The team’s Railway deployment is configured to redeploy from `main`. The appli
 3. Document prerequisites, order, data backfills, and rollback limitations in the migration or its feature documentation. MySQL DDL can commit immediately and is not safely reversible through a normal transaction rollback.
 4. Test the migration against a disposable database first. Get team approval before applying it once to a shared or production database, and record who applied it and when.
 5. Do not rerun an already-applied migration unless it was explicitly designed to be repeatable and the team has approved the retry.
+
+### Existing migrations
+
+A fresh database built with `npm run builddb` already has the full schema and needs none of these. For an existing database, check which ones were already applied before running any of them.
+
+| Migration | Notes |
+|---|---|
+| `001_clerk_user_association.sql` | Links users to Clerk and adds the `permission` table. |
+| `002_class_schedule_fields.sql` | Adds schedule fields to `classes`. Existing classes become `pending`. |
+| `003_class_registrations.sql` | Run before `003_class_cancel_and_removal_history.sql`, which references this table. |
+| `003_class_cancel_and_removal_history.sql` | Marked as a draft in the file. Don't apply it to the shared database until the team approves it. |
+| `003_class_submission_creator.sql` | No ordering requirement among the `003` files. |
+| `003_contact_submissions.sql` | No ordering requirement among the `003` files. |
+| `004_blog_posts.sql` | Creates `blog_posts` with public IDs and cover image columns already included. |
+| `005_blog_public_ids.js` | Only for a `blog_posts` table created before public IDs were added. It's a Node script: run `node migrations/005_blog_public_ids.js` from the repository root so it reads `.env`. It's safe to retry. |
+| `006_blog_cover_images.sql` | Only for a `blog_posts` table created before cover images were added. |
+| `007_instructor_profiles.sql` | Creates `instructor_profiles` and `instructor_profile_submissions`. |
 
 ### Pull-request reviewer checks
 
