@@ -30,16 +30,22 @@ Heal One World is a Los Angeles nonprofit that offers free and donation-based we
 | --- | --- |
 | Frontend | React, JavaScript, HTML, CSS, and Tailwind CSS |
 | Development and builds | Vite and npm |
-| Backend | Node.js and Express |
-| Database | MySQL |
+| Backend | Node.js and Express 5 |
+| Database | MySQL through the `mysql2` driver with hand-written SQL (no ORM). Queries go through the connection pool in `conf/database.js`. |
 | Authentication | Clerk for sign-in and email verification |
-| Email | Resend for volunteer application decision emails. Mailchimp integration for announcements and newsletters is planned. |
+| Email | Resend for volunteer application decision emails. EmailJS sends class registration confirmations. Mailchimp integration for announcements and newsletters is planned. |
 | Hosting | Railway for the application and database |
 | Team workflow | Git, GitHub pull requests, and Jira |
 
 ### Database ERD
 
-<img src="public/images/database-erd.png" alt="Database ERD" width="1200">
+<img src="public/images/database-tables.png" alt="How the database tables connect" width="1200">
+
+How the tables connect: each arrow goes from a foreign key to the primary key it uses.
+
+<img src="public/images/database-erd.png" alt="Database ERD with every column" width="1200">
+
+Every table and column. Both diagrams are as of December 2026, and the source of truth is `bin/dbloader.js`.
 
 ## Run the project locally
 
